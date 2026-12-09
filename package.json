@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev": "concurrently \"npm:start\" \"npm:dev:frontend\"",
     "dev:backend": "node --watch backend/src/app.js",
     "dev:frontend": "vite --config frontend/vite.config.js",
     "start": "node backend/src/app.js",
