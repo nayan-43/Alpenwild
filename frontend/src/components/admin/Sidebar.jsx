@@ -288,6 +288,29 @@ export default function Sidebar({
   }
   const [hoveredGroup, setHoveredGroup] = useState(null);
   const [flyoutTop, setFlyoutTop] = useState(0);
+  const flyoutRef = useRef(null);
+  const flyoutAnchorTop = useRef(0);
+
+  useLayoutEffect(() => {
+    const flyout = flyoutRef.current;
+    if (!hoveredGroup || !flyout) return undefined;
+
+    function keepFlyoutInViewport() {
+      const availableHeight = Math.max(0, window.innerHeight - 16);
+      const flyoutHeight = Math.min(flyout.scrollHeight, availableHeight);
+      const maxTop = Math.max(8, window.innerHeight - flyoutHeight - 8);
+      setFlyoutTop(Math.min(flyoutAnchorTop.current, maxTop));
+    }
+
+    keepFlyoutInViewport();
+    const resizeObserver = new ResizeObserver(keepFlyoutInViewport);
+    resizeObserver.observe(flyout);
+    window.addEventListener("resize", keepFlyoutInViewport);
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", keepFlyoutInViewport);
+    };
+  }, [hoveredGroup, adminLoginOpen]);
 
   useEffect(() => {
     setDashboardOpen(page === "dashboard");
@@ -350,7 +373,9 @@ export default function Sidebar({
 
   function showFlyout(group, event) {
     setHoveredGroup(group);
-    setFlyoutTop(event.currentTarget.getBoundingClientRect().top);
+    const top = event.currentTarget.getBoundingClientRect().top;
+    flyoutAnchorTop.current = top;
+    setFlyoutTop(top);
   }
 
   function isModulePageActive(module) {
@@ -794,6 +819,7 @@ export default function Sidebar({
       </div>
       {hoveredGroup && (
         <div
+          ref={flyoutRef}
           className="sidebar-flyout"
           style={{ top: `${flyoutTop}px` }}
           onMouseEnter={() => setHoveredGroup(hoveredGroup)}
@@ -801,7 +827,7 @@ export default function Sidebar({
           {hoveredGroup === "dashboard" && (
             <>
               <div className="flyout-title">
-                <Icon name="dashboard" />
+                {/* <Icon name="dashboard" /> */}
                 <span>Dashboard</span>
               </div>
               <div className="flyout-submenu">
@@ -817,7 +843,7 @@ export default function Sidebar({
           {hoveredGroup === "trips" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Trip Module</span>
               </div>
               <div className="flyout-submenu">
@@ -885,7 +911,7 @@ export default function Sidebar({
           {hoveredGroup === "banner" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Banner Module</span>
               </div>
               <div className="flyout-submenu">
@@ -907,7 +933,7 @@ export default function Sidebar({
           {hoveredGroup === "promotions" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Offers Promotions Module</span>
               </div>
               <div className="flyout-submenu">
@@ -929,7 +955,7 @@ export default function Sidebar({
           {hoveredGroup === "specialFeatures" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Special Feature Module</span>
               </div>
               <div className="flyout-submenu">
@@ -951,7 +977,7 @@ export default function Sidebar({
           {hoveredGroup === "footerMenus" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Footer Menu Module</span>
               </div>
               <div className="flyout-submenu">
@@ -973,7 +999,7 @@ export default function Sidebar({
           {hoveredGroup === "tripTypes" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Trip Type Module</span>
               </div>
               <div className="flyout-submenu">
@@ -995,7 +1021,7 @@ export default function Sidebar({
           {hoveredGroup === "locations" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Location Module</span>
               </div>
               <div className="flyout-submenu">
@@ -1017,7 +1043,7 @@ export default function Sidebar({
           {hoveredGroup === "activities" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Activity Module</span>
               </div>
               <div className="flyout-submenu">
@@ -1039,7 +1065,7 @@ export default function Sidebar({
           {hoveredGroup === "discounts" && (
             <>
               <div className="flyout-title">
-                <Icon name="plane" />
+                {/* <Icon name="plane" /> */}
                 <span>Discount Module</span>
               </div>
               <div className="flyout-submenu">
@@ -1061,7 +1087,7 @@ export default function Sidebar({
           {modules.includes(hoveredGroup) && (
             <>
               <div className="flyout-title">
-                <ModuleIcon module={hoveredGroup} />
+                {/* <ModuleIcon module={hoveredGroup} /> */}
                 <span>{hoveredGroup}</span>
               </div>
               <div className="flyout-submenu">

@@ -122,8 +122,8 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
     const widgetId = captcha?.dataset.widgetId;
     const recaptchaToken = window.grecaptcha?.getResponse
       ? window.grecaptcha.getResponse(
-          widgetId === undefined ? undefined : Number(widgetId),
-        )
+        widgetId === undefined ? undefined : Number(widgetId),
+      )
       : "";
     if (import.meta.env.VITE_ENABLE_RECAPTCHA !== "false" && !recaptchaToken) {
       setState({
@@ -315,8 +315,8 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
                                     paymentLinkState.booking.type === "custom"
                                       ? undefined
                                       : Number(
-                                          paymentLinkState.booking.amount,
-                                        ).toFixed(2)
+                                        paymentLinkState.booking.amount,
+                                      ).toFixed(2)
                                   }
                                   defaultValue={
                                     paymentLinkState.booking.type === "custom"
@@ -623,8 +623,8 @@ export default function StaticPage() {
         : Promise.resolve([]),
       slug === "testimonials"
         ? fetch("/api/testimonials").then((response) =>
-            response.ok ? response.json() : [],
-          )
+          response.ok ? response.json() : [],
+        )
         : Promise.resolve([]),
       slug === "videos"
         ? fetch("/api/trip-galleries").then((response) => response.json())
@@ -658,30 +658,30 @@ export default function StaticPage() {
           setCategories(
             slug === "maps-books-for-your-switzerland-adventure"
               ? categoryRows.filter(
-                  (category) =>
-                    String(category.status).toLowerCase() === "active",
-                )
+                (category) =>
+                  String(category.status).toLowerCase() === "active",
+              )
               : [],
           );
           setTripTypes(
             ["book-your-trip", "make-a-payment", "videos"].includes(slug) &&
               Array.isArray(tripTypeData)
               ? tripTypeData
-                  .filter((item) => item.status === "Active")
-                  .sort((first, second) => Number(first.id) - Number(second.id))
+                .filter((item) => item.status === "Active")
+                .sort((first, second) => Number(first.id) - Number(second.id))
               : [],
           );
           setTrips(
             ["book-your-trip", "make-a-payment", "videos"].includes(slug) &&
               Array.isArray(tripData)
               ? tripData
-                  .filter((item) => item.status === "Active")
-                  .sort(
-                    (first, second) =>
-                      Number(first.display_order) -
-                        Number(second.display_order) ||
-                      Number(first.id) - Number(second.id),
-                  )
+                .filter((item) => item.status === "Active")
+                .sort(
+                  (first, second) =>
+                    Number(first.display_order) -
+                    Number(second.display_order) ||
+                    Number(first.id) - Number(second.id),
+                )
               : [],
           );
           setTripGalleries(
@@ -794,7 +794,7 @@ export default function StaticPage() {
         <div className="container">
           <div className="row">
             <div className="col-xs-12 title">
-              <h1>{page?.name || "Page"}</h1>
+              <h1 style={{ fontWeight: "bold" }}>{page?.name || "Page"}</h1>
             </div>
             {page?.social_sharing_display === "Yes" && (
               <div
@@ -960,7 +960,7 @@ export default function StaticPage() {
                           <img
                             src={thumbnailAssetUrl(
                               category.listing_thumbnail_url ||
-                                category.listing_image_url,
+                              category.listing_image_url,
                               270,
                               183,
                             )}

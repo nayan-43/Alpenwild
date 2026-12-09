@@ -4832,10 +4832,11 @@ button {
   position: fixed;
   left: 50px;
   width: 180px;
-  max-height: calc(100vh - 20px);
+  max-height: calc(100vh - 16px);
   overflow-y: auto;
   background: #2c3b41;
   box-shadow: 3px 3px 8px rgb(0 0 0 / 18%);
+  border-radius: 0 6px 6px 0;
 }
 
 .flyout-title {

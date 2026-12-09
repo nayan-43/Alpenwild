@@ -2889,6 +2889,18 @@ small {
   height: auto;
 }
 
+#lightcase-case[data-lc-type="image"]
+  #lightcase-content
+  .lightcase-contentInner
+  img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(800px, 75vw);
+  max-height: min(500px, 75vh);
+  object-fit: contain;
+}
+
 .client-newsletter {
   padding: 30px 20px 25px;
   text-align: center;
