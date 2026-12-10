@@ -218,7 +218,21 @@ export default function AdminLayout({
           breadcrumbTitle={breadcrumbTitle || title}
           onHomeClick={() => setPage("dashboard")}
         />
-        <section className="main-content container-fluid">{children}</section>
+        <section className="main-content container-fluid">
+          <React.Suspense
+            fallback={
+              <div
+                className="admin-content-loader"
+                role="status"
+                aria-live="polite"
+              >
+                <span className="admin-spinner" /> Loading data...
+              </div>
+            }
+          >
+            {children}
+          </React.Suspense>
+        </section>
         <footer className="admin-footer">
           {copyrightError
             ? `Unable to load copyright text: ${copyrightError}`

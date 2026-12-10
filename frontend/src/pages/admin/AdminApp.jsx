@@ -3267,7 +3267,7 @@ export default function AdminApp() {
       "mailingList",
     ].includes(page);
 
-  return (
+  const adminContent = (
     <AdminLayout
       page={page}
       setPage={navigate}
@@ -4089,4 +4089,6 @@ export default function AdminApp() {
       )}
     </AdminLayout>
   );
+
+  return adminContent;
 }

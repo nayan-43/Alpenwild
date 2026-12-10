@@ -5518,6 +5518,19 @@ textarea {
   background: #fff; */
 }
 
+main.admin-full-page-loader,
+.admin-content-loader {
+  position: relative;
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  color: #444;
+  font-size: 15px;
+}
+
 .module-table-panel .admin-full-page-loader {
   position: absolute;
   inset: 0;
@@ -5531,7 +5544,7 @@ textarea {
   font-size: 15px;
 }
 
-.module-table-panel .admin-spinner {
+.admin-spinner {
   width: 18px;
   height: 18px;
   border: 2px solid #d2d6de;

@@ -243,9 +243,10 @@ export default function TripBooking() {
       ) {
         return false;
       }
-      window.grecaptcha.render(element, {
+      const widgetId = window.grecaptcha.render(element, {
         sitekey: element.dataset.sitekey,
       });
+      element.dataset.widgetId = String(widgetId);
       element.dataset.rendered = "true";
       return true;
     };
@@ -378,10 +379,7 @@ export default function TripBooking() {
       credit_card_expire_year: values.get("credit_card_expire_year"),
       credit_card_cvv_number: values.get("credit_card_cvv_number"),
       additional_travelers: additionalTravelers,
-      recaptcha_token:
-        window.grecaptcha?.getResponse?.() ||
-        form.querySelector('[name="g-recaptcha-response"]')?.value ||
-        "",
+      recaptcha_token: recaptchaToken,
       agree: value("agree"),
     };
     setSubmitState({ loading: true, message: "", error: "" });
@@ -399,10 +397,12 @@ export default function TripBooking() {
       if (!response.ok)
         throw new Error(result.message || "Unable to submit your booking.");
       form.reset();
-      window.grecaptcha?.reset?.();
+      if (widgetId !== undefined) window.grecaptcha?.reset?.(Number(widgetId));
+      else window.grecaptcha?.reset?.();
       navigate("/staticpage/thank-you/");
     } catch (submitError) {
-      window.grecaptcha?.reset?.();
+      if (widgetId !== undefined) window.grecaptcha?.reset?.(Number(widgetId));
+      else window.grecaptcha?.reset?.();
       setSubmitState({
         loading: false,
         message: "",
@@ -1296,8 +1296,8 @@ export default function TripBooking() {
                                     label="Credit Card Number*:"
                                     name="credit_card_number"
                                     required
-                                    minLength={14}
-                                    maxLength={25}
+                                    minLength={13}
+                                    maxLength={19}
                                   />
                                   <SelectField
                                     label="Card Expiration Month*:"
@@ -1358,7 +1358,7 @@ export default function TripBooking() {
                                     type="password"
                                     required
                                     minLength={3}
-                                    maxLength={4}
+                                    maxLength={3}
                                   />
                                   <li>
                                     $500 (or $750 for Self-Guided Rail Tours)
