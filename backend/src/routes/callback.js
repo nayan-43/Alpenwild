@@ -31,6 +31,10 @@ export function createCallbackRouter({
         return res
           .status(503)
           .json({ message: "Callback requests are not configured." });
+      if (config.recaptchaEnabled && !data.recaptcha_token)
+        return res
+          .status(400)
+          .json({ message: "Please click on the reCAPTCHA box." });
       if (
         config.recaptchaEnabled &&
         !(await verifyRecaptcha(data.recaptcha_token))

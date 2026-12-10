@@ -125,7 +125,7 @@ export default function Contest() {
       ? window.grecaptcha?.getResponse?.(widgetId.current) || ""
       : "";
     if (recaptchaEnabled && !token) {
-      setError("Please complete the reCAPTCHA check.");
+      setError("Please click on the reCAPTCHA box.");
       return;
     }
     const payload = new FormData();

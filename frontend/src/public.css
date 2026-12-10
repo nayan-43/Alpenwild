@@ -3424,6 +3424,16 @@ small {
   color: #a94442;
 }
 
+.recaptcha-error{
+  color: #a94442 !important;
+  text-align: left;
+  margin-top: -2rem !important;
+  font:
+    400 16px/20px "Alpen Lato",
+    Arial,
+    sans-serif;
+}
+
 .client-modal .client-form-success {
   color: #3c763d;
 }

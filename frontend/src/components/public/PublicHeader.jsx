@@ -81,6 +81,21 @@ export default function PublicHeader() {
     event.preventDefault();
     const form = event.currentTarget;
     if (!$(form).validationEngine("validate")) return;
+    const captcha = form.querySelector(".g-recaptcha");
+    if (
+      import.meta.env.VITE_ENABLE_RECAPTCHA !== "false" &&
+      captcha &&
+      !(captcha.dataset.widgetId !== undefined
+        ? window.grecaptcha?.getResponse?.(Number(captcha.dataset.widgetId))
+        : window.grecaptcha?.getResponse?.())
+    ) {
+      setFormState({
+        busy: false,
+        message: "",
+        error: "Please click on the reCAPTCHA box.",
+      });
+      return;
+    }
     const requestId = ++formRequestId.current;
     setFormState({ busy: true, message: "", error: "" });
     try {

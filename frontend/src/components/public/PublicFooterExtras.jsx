@@ -29,6 +29,23 @@ export default function PublicFooterExtras({ publicSettings = {} }) {
     event.preventDefault();
     const form = event.currentTarget;
     if (formState.busy || !$(form).validationEngine("validate")) return;
+    const captcha = form.querySelector(".g-recaptcha");
+    const recaptchaToken =
+      captcha && captcha.dataset.widgetId !== undefined
+        ? window.grecaptcha?.getResponse?.(Number(captcha.dataset.widgetId))
+        : window.grecaptcha?.getResponse?.();
+    if (
+      import.meta.env.VITE_ENABLE_RECAPTCHA !== "false" &&
+      captcha &&
+      !recaptchaToken
+    ) {
+      setFormState({
+        busy: false,
+        message: "",
+        error: "Please click on the reCAPTCHA box.",
+      });
+      return;
+    }
     setFormState({ busy: true, message: "", error: "" });
     try {
       await submitNewsletterForm(form);
@@ -239,7 +256,7 @@ export default function PublicFooterExtras({ publicSettings = {} }) {
                 </div>
                 <div className="col-xs-12 col-sm-12">
                   {formState.error && (
-                    <p className="client-form-error" role="alert">
+                    <p className="client-form-error recaptcha-error" role="alert">
                       {formState.error}
                     </p>
                   )}

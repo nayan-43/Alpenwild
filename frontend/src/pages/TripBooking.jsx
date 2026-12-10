@@ -289,6 +289,20 @@ export default function TripBooking() {
     const form = event.currentTarget;
     if (submitState.loading || !$(form).validationEngine("validate")) return;
     const values = new FormData(form);
+    const captcha = form.querySelector(".g-recaptcha");
+    const widgetId = captcha?.dataset.widgetId;
+    const recaptchaToken =
+      window.grecaptcha?.getResponse?.(
+        widgetId === undefined ? undefined : Number(widgetId),
+      ) || "";
+    if (import.meta.env.VITE_ENABLE_RECAPTCHA !== "false" && !recaptchaToken) {
+      setSubmitState({
+        loading: false,
+        message: "",
+        error: "Please click on the reCAPTCHA box.",
+      });
+      return;
+    }
     const value = (name) => values.get(name) || "";
     const dateId = values.get("trips_date_id");
     const dob = dateOfBirthFromForm(values, "month2", "day2", "year2");
