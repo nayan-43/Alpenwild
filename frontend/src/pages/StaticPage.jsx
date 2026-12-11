@@ -113,6 +113,37 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
     return () => controller.abort();
   }, [bookingId, search]);
 
+  useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_RECAPTCHA === "false") return undefined;
+
+    let attempts = 0;
+    const renderPaymentCaptcha = () => {
+      const element = document.querySelector("#make_payment_form .g-recaptcha");
+      if (
+        !element ||
+        element.querySelector("iframe") ||
+        element.dataset.rendered === "true" ||
+        !window.grecaptcha?.render
+      ) {
+        return false;
+      }
+      const widgetId = window.grecaptcha.render(element, {
+        sitekey: element.dataset.sitekey,
+      });
+      element.dataset.widgetId = String(widgetId);
+      element.dataset.rendered = "true";
+      return true;
+    };
+
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      if (renderPaymentCaptcha() || attempts >= 100) {
+        window.clearInterval(timer);
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [paymentLinkState.booking?.booking_id]);
+
   async function submitPayment(event) {
     event.preventDefault();
     const form = event.currentTarget;

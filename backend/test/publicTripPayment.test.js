@@ -59,6 +59,18 @@ test("public make-payment form follows PHP structure and classes", async () => {
   assert.match(frontend, /name="amount"[\s\S]*?paymentLinkState\.booking\.due/);
 });
 
+test("make-payment renders its own reCAPTCHA widget", async () => {
+  const frontend = await readFile(
+    new URL("../../frontend/src/pages/StaticPage.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    frontend,
+    /#make_payment_form \.g-recaptcha[\s\S]*?window\.grecaptcha\.render/,
+  );
+  assert.match(frontend, /element\.dataset\.widgetId = String\(widgetId\)/);
+});
+
 test("payment request IDs support browsers without crypto.randomUUID", () => {
   const cryptoProvider = {
     getRandomValues(bytes) {
