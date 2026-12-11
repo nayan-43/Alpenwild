@@ -67,3 +67,12 @@ test("public contest submissions retain image validation and transactional persi
   assert.match(routes, /contest_submissions_admin/);
   assert.match(app, /createPublicContestSubmissionsRouter\(\{/);
 });
+
+test("contest ZIP downloads use the Archiver 8 ZipArchive API", async () => {
+  const route = await readFile(
+    new URL("../src/routes/admin/contestSubmissions.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(route, /import \{ ZipArchive \} from "archiver"/);
+  assert.match(route, /new ZipArchive\(\)/);
+});

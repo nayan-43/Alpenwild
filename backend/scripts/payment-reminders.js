@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { config } from "../src/config.js";
 import { pool, query } from "../src/db.js";
 import { createTripBookingInvoicePdf } from "../src/tripBookingEmail.js";
+import { publicOriginFromConfig } from "../src/publicOrigin.js";
 import {
   calculateReminderInvoiceDueDate,
   createSignedPaymentUrl,
@@ -101,6 +102,7 @@ async function loadInvoice(booking, today, tripStartDate) {
     today;
 
   return createTripBookingInvoicePdf({
+    publicOrigin: publicOriginFromConfig(config),
     bookingId: booking.booking_id,
     bookingDate: today,
     tripName: booking.trip_name,
@@ -275,7 +277,7 @@ async function run() {
             address: config.smtpFrom || config.smtpUser,
           },
           subject: template.rows[0].subject,
-          html: `Dear ${escapeHtml(booking.first_name)},<br>${body}<p>Regards,<br><br>${escapeHtml(siteTitle)}<br>801-226-9026<br><a href="https://www.alpenwild.com">www.alpenwild.com</a></p>`,
+          html: `Dear ${escapeHtml(booking.first_name)},<br>${body}<p>Regards,<br><br>${escapeHtml(siteTitle)}<br>801-226-9026<br><a href="${publicOriginFromConfig(config)}">${publicOriginFromConfig(config).replace(/^https?:\/\//, "")}</a></p>`,
           attachments: [
             {
               filename: `invoice${booking.booking_id}_${today}.pdf`,

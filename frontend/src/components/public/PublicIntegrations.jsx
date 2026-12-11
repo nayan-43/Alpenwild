@@ -71,7 +71,7 @@ export default function PublicIntegrations() {
 
     canonical.setAttribute(
       "href",
-      `https://www.alpenwild.com${pathname}${search}`,
+      `${window.location.origin}${pathname}${search}`,
     );
   }, [pathname, search]);
 

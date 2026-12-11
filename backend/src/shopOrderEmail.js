@@ -23,7 +23,9 @@ function buildOrderDetailsTable({ items, totals, transactionId }) {
   const productRows = items
     .map(
       (item) => `<tr>
-        <td align="left" valign="middle"><h4>${escapeHtml(item.name)}</h4>${(item.attributes || [])
+        <td align="left" valign="middle"><h4>${escapeHtml(item.name)}</h4>${(
+          item.attributes || []
+        )
           .map(
             (attribute) =>
               `${escapeHtml(attribute.type_name)}: ${escapeHtml(attribute.value_name)}<br>`,
@@ -60,6 +62,7 @@ export function buildShopOrderEmails({
   items,
   totals,
   transactionId,
+  publicOrigin = "https://www.alpenwild.com",
 }) {
   const orderDetails = buildOrderDetailsTable({ items, totals, transactionId });
   const customerHtml = `<table width="800" cellpadding="6" border="0" align="center">
@@ -69,7 +72,7 @@ export function buildShopOrderEmails({
       <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">Your order details are:<br />${orderDetails} </td></tr>
       <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">As always, if you have any questions, please feel free to call our office or drop us a quick email.</td></tr>
       <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">See you in the Alps!</td></tr>
-      <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">Regards,<br>Alpenwild<br>801-226-9026<br><a href="https://www.alpenwild.com/">www.alpenwild.com</a></td></tr>
+      <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">Regards,<br>Alpenwild<br>801-226-9026<br><a href="${escapeHtml(publicOrigin)}">${escapeHtml(publicOrigin.replace(/^https?:\/\//, ""))}</a></td></tr>
     </tbody>
   </table>`;
   const billingAddress = [customer.street_address, customer.street_address1]
@@ -92,7 +95,7 @@ export function buildShopOrderEmails({
       ${orderDetails}
       </td></tr>
       <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">You can view the order at any time. Just log in to your admin, and visit the &quot;Manage Order&quot; Page.</td></tr>
-      <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">Kind Regards,<br />Alpenwild<br />https://www.alpenwild.com/</td></tr>
+      <tr><td style="font-size:12px; color:#000000; font-family:Verdana;" align="left">Kind Regards,<br />Alpenwild<br />${escapeHtml(publicOrigin)}</td></tr>
     </tbody>
   </table>
   <p>&nbsp;</p>`;

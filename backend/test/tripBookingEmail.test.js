@@ -51,8 +51,38 @@ Alpenwild<br>
   );
 });
 
+test("stored email-template website links use the configured public origin", () => {
+  const html = createBookingConfirmationHtml(
+    "Ava",
+    '<p><a href="https://www.alpenwild.com/staticpage/make-a-payment/">Pay</a></p>',
+    "http://192.168.0.121:5173",
+  );
+  assert.match(
+    html,
+    /href="http:\/\/192\.168\.0\.121:5173\/staticpage\/make-a-payment\/"/,
+  );
+});
+
+test("payment and refund links use the configured public origin", () => {
+  const payment = createPaymentConfirmationHtml(
+    "Ava",
+    "<p>Your payment was received.</p>",
+    "http://192.168.0.121:5173",
+  );
+  const refund = createRefundConfirmationHtml({
+    firstName: "Ava",
+    bookingId: 123,
+    amount: 50,
+    transactionId: "TX-123",
+    publicOrigin: "http://192.168.0.121:5173",
+  });
+  assert.match(payment, /href="http:\/\/192\.168\.0\.121:5173"/);
+  assert.match(refund, /href="http:\/\/192\.168\.0\.121:5173"/);
+});
+
 test("trip reservation staff notification matches PHP subject content and escapes booking data", () => {
   const html = createTripBookingAdminNotificationHtml({
+    publicOrigin: "https://www.alpenwild.com",
     tripName: "<Alpine Trek>",
     tripStartDate: "2026-10-16",
     tripEndDate: "2026-10-25",
@@ -106,7 +136,7 @@ test("trip reservation staff notification matches PHP subject content and escape
 
   assert.match(
     html,
-    /Someone has booked a trip[\s\S]*?href="http:\/\/www\.alpenwild\.com\/trip\/admin\/trips_booking_manage\.php">View Booking/,
+    /Someone has booked a trip[\s\S]*?href="https:\/\/www\.alpenwild\.com\/administrator\/trip-booking\/recent">View Booking/,
   );
   assert.match(html, /Trip Name: &lt;Alpine Trek&gt;/);
   assert.match(html, /Trip Start Date: October 16,2026 - October 25,2026/);
@@ -202,10 +232,7 @@ test("booking invoice attachment is a generated PDF with PHP invoice rows", asyn
   );
   assert.match(generator, /minimumFractionDigits: 2/);
   assert.match(generator, /underline: true/);
-  assert.match(
-    generator,
-    /link: "https:\/\/www\.alpenwild\.com\/staticpage\/terms-conditions"/,
-  );
+  assert.match(generator, /\$\{publicOrigin\}\/staticpage\/terms-conditions/);
 });
 
 test("payment receipt invoice includes the paid payment history", async () => {

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { publicOriginForRequest } from "../../publicOrigin.js";
 
 export function createAdminTripPaymentRefundsRouter({
   pool,
@@ -185,6 +186,7 @@ export function createAdminTripPaymentRefundsRouter({
                   ]
                 : [];
             const invoice = await createTripBookingInvoicePdf({
+              publicOrigin: publicOriginForRequest(config, req),
               bookingId: payment.trips_booking_id,
               bookingDate,
               tripName: payment.trip_name,
@@ -230,6 +232,7 @@ export function createAdminTripPaymentRefundsRouter({
                 bookingId: payment.trips_booking_id,
                 amount,
                 transactionId: refund.transactionId,
+                publicOrigin: publicOriginForRequest(config, req),
               }),
               attachments: [
                 {

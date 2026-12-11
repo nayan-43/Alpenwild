@@ -1,6 +1,7 @@
 import { Router } from "express";
 import crypto from "node:crypto";
 import { z } from "zod";
+import { publicOriginForRequest } from "../publicOrigin.js";
 
 export function createTripPaymentsRouter({
   query,
@@ -450,6 +451,7 @@ export function createTripPaymentsRouter({
               ? booking.date_start
               : booking.booking_start_date;
           const invoice = await createTripBookingInvoicePdf({
+            publicOrigin: publicOriginForRequest(config, req),
             bookingId: booking.id,
             bookingDate: new Date().toISOString().slice(0, 10),
             tripName: booking.trip_name,
@@ -495,6 +497,7 @@ export function createTripPaymentsRouter({
             html: createPaymentConfirmationHtml(
               user.user_first_name,
               template.email_template_message,
+              publicOriginForRequest(config, req),
             ),
             attachments: [
               {

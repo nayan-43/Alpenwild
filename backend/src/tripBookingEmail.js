@@ -82,11 +82,20 @@ function currency(value) {
   })}`;
 }
 
-export function createBookingConfirmationHtml(firstName, templateMessage) {
-  return `Dear ${escapeHtml(firstName)},<br>${templateMessage}`;
+export function createBookingConfirmationHtml(
+  firstName,
+  templateMessage,
+  publicOrigin = "https://www.alpenwild.com",
+) {
+  const localizedTemplate = String(templateMessage || "").replace(
+    /https?:\/\/(?:www\.)?alpenwild\.com/gi,
+    publicOrigin,
+  );
+  return `Dear ${escapeHtml(firstName)},<br>${localizedTemplate}`;
 }
 
 export function createTripBookingAdminNotificationHtml({
+  publicOrigin = "https://www.alpenwild.com",
   tripName,
   tripStartDate,
   tripEndDate,
@@ -175,7 +184,7 @@ export function createTripBookingAdminNotificationHtml({
     : "";
 
   return `Dear Admin,<br>
-<p>Someone has booked a trip. You can view the details from the following link:<a href="http://www.alpenwild.com/administrator/trip-booking/recent">View Booking</a>.</p>
+<p>Someone has booked a trip. You can view the details from the following link:<a href="${escapeHtml(publicOrigin)}/administrator/trip-booking/recent">View Booking</a>.</p>
 <p>Some of the booking details are:<br>
 <h1>Trip Details:</h1>
 Trip Name: ${text(tripName)}<br>
@@ -211,17 +220,21 @@ Transaction ID : ${text(transactionId)}</p>
 ${bookingTable}
 <p>Best Regards</p>
 <p>Alpenwild <br>
-Website: http://www.alpenwild.com/<br>
+Website: ${escapeHtml(publicOrigin)}/<br>
 Email: info@alpenwild.com</p>`;
 }
 
-export function createPaymentConfirmationHtml(firstName, templateMessage) {
+export function createPaymentConfirmationHtml(
+  firstName,
+  templateMessage,
+  publicOrigin = "https://www.alpenwild.com",
+) {
   return `Dear ${escapeHtml(firstName)},<br>
 ${templateMessage}
 <p>Regards,<br><br>
 Alpenwild<br>
 801-226-9026<br>
-<a href="https://www.alpenwild.com">www.alpenwild.com</a></p>`;
+<a href="${escapeHtml(publicOrigin)}">${escapeHtml(publicOrigin.replace(/^https?:\/\//, ""))}</a></p>`;
 }
 
 export function createRefundConfirmationHtml({
@@ -229,6 +242,7 @@ export function createRefundConfirmationHtml({
   bookingId,
   amount,
   transactionId,
+  publicOrigin = "https://www.alpenwild.com",
 }) {
   return `Dear ${escapeHtml(firstName || "Guest")},<br>
 Your refund of ${currency(amount)} against Booking #${escapeHtml(bookingId)} has been processed.<br>
@@ -238,10 +252,11 @@ If you have any questions, reply to this email and we'll be happy to help.
 <p>Regards,<br><br>
 Alpenwild<br>
 801-226-9026<br>
-<a href="https://www.alpenwild.com">www.alpenwild.com</a></p>`;
+<a href="${escapeHtml(publicOrigin)}">${escapeHtml(publicOrigin.replace(/^https?:\/\//, ""))}</a></p>`;
 }
 
 export async function createTripBookingInvoicePdf({
+  publicOrigin = "https://www.alpenwild.com",
   bookingId,
   bookingDate,
   tripName,
@@ -605,7 +620,7 @@ export async function createTripBookingInvoicePdf({
       .text("Terms and Conditions page", {
         continued: true,
         underline: true,
-        link: "https://www.alpenwild.com/staticpage/terms-conditions",
+        link: `${publicOrigin}/staticpage/terms-conditions`,
       })
       .fillColor("#000000")
       .text(".");

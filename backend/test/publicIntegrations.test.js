@@ -33,5 +33,5 @@ test("public integrations match PHP tracking and share scripts", async () => {
   assert.match(component, /7O4456HECFE57G444DCVE4/);
   assert.match(component, /\/js\/swap\.js/);
   assert.match(seo, /meta\[name="\$\{name\}"\]/);
-  assert.match(seo, /https:\/\/www\.alpenwild\.com/);
+  assert.match(seo, /window\.location\.origin/);
 });

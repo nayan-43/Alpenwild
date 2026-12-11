@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { calculateShopTotals } from "../shopCart.js";
 import { buildShopOrderEmails } from "../shopOrderEmail.js";
+import { publicOriginForRequest } from "../publicOrigin.js";
 
 export function createShopCheckoutRouter({
   query,
@@ -353,6 +354,7 @@ export function createShopCheckoutRouter({
       if (mailer) {
         const siteTitle = await getSiteTitle();
         const { customerHtml, adminHtml } = buildShopOrderEmails({
+          publicOrigin: publicOriginForRequest(config, req),
           customer: data.customer,
           shipping: data.shipping,
           items: lines.map(({ product, quantity, attributes }) => ({

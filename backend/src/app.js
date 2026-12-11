@@ -17,6 +17,7 @@ import { pool, query } from "./db.js";
 import { createTripLeaderAuthorsService } from "./tripLeaderAuthors.js";
 import { createTripLeaderPostsService } from "./tripLeaderPosts.js";
 import { tripBookingAmount } from "./tripBookingAmount.js";
+import { publicOriginForRequest } from "./publicOrigin.js";
 import {
   createBookingConfirmationHtml,
   createTripBookingAdminNotificationHtml,
@@ -2832,6 +2833,7 @@ async function handleTripBooking(req, res, next) {
           to: "payments@yopmail.com,webgrity43@gmail.com",
           subject: "Alpenwild Payment Details (Trip Reservation)",
           html: createTripBookingAdminNotificationHtml({
+            publicOrigin: publicOriginForRequest(config, req),
             tripName: data.trip_name,
             tripStartDate: data.invoice_trip_start_date,
             tripEndDate: data.invoice_trip_end_date,
@@ -2902,6 +2904,7 @@ async function handleTripBooking(req, res, next) {
               "Booking confirmation email template 6 is missing.",
             );
           const invoice = await createTripBookingInvoicePdf({
+            publicOrigin: publicOriginForRequest(config, req),
             bookingId: booking.rows[0].id,
             bookingDate: new Date().toISOString().slice(0, 10),
             tripName: data.trip_name,
@@ -2956,6 +2959,7 @@ async function handleTripBooking(req, res, next) {
             html: createBookingConfirmationHtml(
               data.first_name,
               template.email_template_message,
+              publicOriginForRequest(config, req),
             ),
             attachments: [
               {

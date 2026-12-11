@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { tripBookingAmount } from "../../tripBookingAmount.js";
+import { publicOriginForRequest } from "../../publicOrigin.js";
 
 export function createAdminTripBookingUpdatesRouter({
   pool,
@@ -375,6 +376,7 @@ export function createAdminTripBookingUpdatesRouter({
             : [];
         const invoiceDate = new Date().toISOString().slice(0, 10);
         const invoice = await createTripBookingInvoicePdf({
+          publicOrigin: publicOriginForRequest(config, req),
           bookingId: id,
           bookingDate: invoiceDate,
           tripName: booking.trip_name,
@@ -420,6 +422,7 @@ export function createAdminTripBookingUpdatesRouter({
           html: createBookingConfirmationHtml(
             booking.user_first_name || "",
             String(b.email_message || ""),
+            publicOriginForRequest(config, req),
           ),
           attachments: [
             {
