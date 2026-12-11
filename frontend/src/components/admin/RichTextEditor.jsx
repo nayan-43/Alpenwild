@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useRef } from "react";
-import { localizeLegacyContent } from "../../lib/assets";
 
 const CKEDITOR_SRC = "/vendor/ckeditor/ckeditor.js";
 
@@ -56,9 +55,7 @@ export default function RichTextEditor({
       editorRef.current = editor;
       editor.on("instanceReady", () => {
         const value = valueRef.current || "";
-        const localizedValue = localizeLegacyContent(value);
-        editor.setData(localizedValue);
-        if (localizedValue !== value) onChangeRef.current?.(localizedValue);
+        editor.setData(value);
       });
       editor.on("change", () => onChangeRef.current?.(editor.getData()));
       editor.on("blur", () => onBlurRef.current?.(editor.getData()));
@@ -74,10 +71,8 @@ export default function RichTextEditor({
 
   useEffect(() => {
     const editor = editorRef.current;
-    const localizedValue = localizeLegacyContent(value || "");
-    if (editor && editor.getData() !== localizedValue)
-      editor.setData(localizedValue);
-    if (localizedValue !== (value || "")) onChangeRef.current?.(localizedValue);
+    const nextValue = value || "";
+    if (editor && editor.getData() !== nextValue) editor.setData(nextValue);
   }, [value]);
 
   return (

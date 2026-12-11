@@ -71,10 +71,7 @@ test("public booking page structure follows the PHP template", async () => {
     "utf8",
   );
   const frontend = await readFile(
-    new URL(
-      "../../frontend/src/pages/TripBooking.jsx",
-      import.meta.url,
-    ),
+    new URL("../../frontend/src/pages/TripBooking.jsx", import.meta.url),
     "utf8",
   );
 
@@ -326,10 +323,7 @@ test("discount validation and admin edit adjustments follow the PHP booking flow
     "utf8",
   );
   const publicPage = await readFile(
-    new URL(
-      "../../frontend/src/pages/TripBooking.jsx",
-      import.meta.url,
-    ),
+    new URL("../../frontend/src/pages/TripBooking.jsx", import.meta.url),
     "utf8",
   );
   const adminPage = await readFile(
@@ -560,10 +554,7 @@ test("public booking sends customer confirmation and PHP-style staff payment not
 
 test("public booking redirects to the PHP thank-you page without a success alert", async () => {
   const bookingPage = await readFile(
-    new URL(
-      "../../frontend/src/pages/TripBooking.jsx",
-      import.meta.url,
-    ),
+    new URL("../../frontend/src/pages/TripBooking.jsx", import.meta.url),
     "utf8",
   );
   const staticPage = await readFile(
@@ -695,4 +686,33 @@ test("public booking errors do not return admin-specific text", async () => {
     app,
     /req\.path === "\/api\/public\/trip-bookings"[\s\S]*?We could not complete your booking/,
   );
+});
+
+test("admin-added trip bookings send rich HTML confirmation email", async () => {
+  const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.match(
+    app,
+    /else if \(data\.send_email && mailer\)[\s\S]*?html:\s*createBookingConfirmationHtml/,
+  );
+  assert.doesNotMatch(
+    app,
+    /else if \(data\.send_email && mailer\)[\s\S]*?\btext:\s*data\.email_message/,
+  );
+});
+
+test("additional booking traveler table has startup identity setup", async () => {
+  const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.match(
+    app,
+    /ensureLegacyTripAdditionalTravelerIdentity[\s\S]*?trips_additional_booking_user_id_seq[\s\S]*?ALTER TABLE alpenwild_trips_additional_booking_user_tbl ALTER COLUMN trips_additional_booking_user_id SET DEFAULT/,
+  );
+  assert.match(
+    app,
+    /ALTER TABLE alpenwild_trips_additional_booking_user_tbl ADD COLUMN IF NOT EXISTS trips_user_id BIGINT/,
+  );
+  assert.match(
+    app,
+    /\(trips_user_id,trips_booking_id,first_name[\s\S]*?VALUES \(\$1,\$2,\$3,\$4,\$5,\$6,\$7,\$8,\$9,\$10\)/,
+  );
+  assert.match(app, /await ensureLegacyTripAdditionalTravelerIdentity\(\);/);
 });

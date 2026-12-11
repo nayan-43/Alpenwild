@@ -73,7 +73,7 @@ export function createAdminTripBookingUpdatesRouter({
       try {
         await client.query("BEGIN");
         const lockedBooking = await client.query(
-          `SELECT trips_booking_id
+          `SELECT trips_booking_id, user_id
          FROM alpenwild_trips_booking_tbl
          WHERE trips_booking_id=$1
          FOR UPDATE`,
@@ -269,19 +269,19 @@ export function createAdminTripBookingUpdatesRouter({
             if (traveler.id !== undefined) {
               await client.query(
                 `UPDATE alpenwild_trips_additional_booking_user_tbl SET
-                first_name=$1, last_name=$2, preferred_name=$3,
-                email_address=$4, day_phone=$5, mobile_phone=$6,
-                date_of_birth=$7, gender=$8
-               WHERE trips_booking_id=$9 AND trips_additional_booking_user_id=$10`,
-                [...values, id, traveler.id],
+                trips_user_id=$1, first_name=$2, last_name=$3, preferred_name=$4,
+                email_address=$5, day_phone=$6, mobile_phone=$7,
+                date_of_birth=$8, gender=$9
+               WHERE trips_booking_id=$10 AND trips_additional_booking_user_id=$11`,
+                [lockedBooking.rows[0].user_id, ...values, id, traveler.id],
               );
             } else {
               await client.query(
                 `INSERT INTO alpenwild_trips_additional_booking_user_tbl
-                (trips_booking_id, first_name, last_name, preferred_name,
+                (trips_user_id, trips_booking_id, first_name, last_name, preferred_name,
                  email_address, day_phone, mobile_phone, date_of_birth, gender)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-                [id, ...values],
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+                [lockedBooking.rows[0].user_id, id, ...values],
               );
             }
           }

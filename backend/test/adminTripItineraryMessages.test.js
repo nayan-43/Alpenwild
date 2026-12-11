@@ -72,3 +72,15 @@ test("trip itinerary structure and save messages match the PHP form", async () =
   assert.match(adminApp, /setNotice\("Sorry, nothing is added\."\)/);
   assert.match(adminApp, /setNotice\("Sorry, nothing is updated\."\)/);
 });
+
+test("admin rich text editor preserves email URLs", async () => {
+  const richTextEditor = await readFile(
+    new URL(
+      "../../frontend/src/components/admin/RichTextEditor.jsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.doesNotMatch(richTextEditor, /localizeLegacyContent/);
+  assert.match(richTextEditor, /editor\.setData\(value\)/);
+});

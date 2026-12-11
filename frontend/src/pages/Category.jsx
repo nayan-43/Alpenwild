@@ -9,6 +9,7 @@ import {
   localizeRichContent,
   thumbnailAssetUrl,
 } from "@/lib/assets";
+import { setPageSeo } from "@/lib/seo";
 
 export default function Category() {
   const { slug } = useParams();
@@ -51,8 +52,13 @@ export default function Category() {
   }, [slug]);
 
   useEffect(() => {
-    document.title =
-      category?.meta_title || `${category?.name || "Category"} | Alpenwild`;
+    setPageSeo({
+      title:
+        category?.meta_title || `${category?.name || "Category"} | Alpenwild`,
+      description: category?.meta_descriptions || "",
+      keywords: category?.meta_keywords || "",
+      canonicalPath: `/category/${encodeURIComponent(slug)}/`,
+    });
   }, [category]);
 
   useEffect(() => {

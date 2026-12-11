@@ -14,6 +14,7 @@ import {
 import { buildPublicVideoGroups, youtubeVideoId } from "@/lib/publicVideos";
 import { createPaymentRequestId } from "@/lib/paymentRequestId";
 import { RECAPTCHA_SITE_KEY } from "@/lib/recaptcha";
+import { setPageSeo } from "@/lib/seo";
 
 function PaymentForm({ tripTypes, trips, navigate, search }) {
   const months = [
@@ -122,8 +123,8 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
     const widgetId = captcha?.dataset.widgetId;
     const recaptchaToken = window.grecaptcha?.getResponse
       ? window.grecaptcha.getResponse(
-        widgetId === undefined ? undefined : Number(widgetId),
-      )
+          widgetId === undefined ? undefined : Number(widgetId),
+        )
       : "";
     if (import.meta.env.VITE_ENABLE_RECAPTCHA !== "false" && !recaptchaToken) {
       setState({
@@ -315,8 +316,8 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
                                     paymentLinkState.booking.type === "custom"
                                       ? undefined
                                       : Number(
-                                        paymentLinkState.booking.amount,
-                                      ).toFixed(2)
+                                          paymentLinkState.booking.amount,
+                                        ).toFixed(2)
                                   }
                                   defaultValue={
                                     paymentLinkState.booking.type === "custom"
@@ -623,8 +624,8 @@ export default function StaticPage() {
         : Promise.resolve([]),
       slug === "testimonials"
         ? fetch("/api/testimonials").then((response) =>
-          response.ok ? response.json() : [],
-        )
+            response.ok ? response.json() : [],
+          )
         : Promise.resolve([]),
       slug === "videos"
         ? fetch("/api/trip-galleries").then((response) => response.json())
@@ -658,30 +659,30 @@ export default function StaticPage() {
           setCategories(
             slug === "maps-books-for-your-switzerland-adventure"
               ? categoryRows.filter(
-                (category) =>
-                  String(category.status).toLowerCase() === "active",
-              )
+                  (category) =>
+                    String(category.status).toLowerCase() === "active",
+                )
               : [],
           );
           setTripTypes(
             ["book-your-trip", "make-a-payment", "videos"].includes(slug) &&
               Array.isArray(tripTypeData)
               ? tripTypeData
-                .filter((item) => item.status === "Active")
-                .sort((first, second) => Number(first.id) - Number(second.id))
+                  .filter((item) => item.status === "Active")
+                  .sort((first, second) => Number(first.id) - Number(second.id))
               : [],
           );
           setTrips(
             ["book-your-trip", "make-a-payment", "videos"].includes(slug) &&
               Array.isArray(tripData)
               ? tripData
-                .filter((item) => item.status === "Active")
-                .sort(
-                  (first, second) =>
-                    Number(first.display_order) -
-                    Number(second.display_order) ||
-                    Number(first.id) - Number(second.id),
-                )
+                  .filter((item) => item.status === "Active")
+                  .sort(
+                    (first, second) =>
+                      Number(first.display_order) -
+                        Number(second.display_order) ||
+                      Number(first.id) - Number(second.id),
+                  )
               : [],
           );
           setTripGalleries(
@@ -714,7 +715,12 @@ export default function StaticPage() {
 
   useEffect(() => {
     if (!page) return undefined;
-    document.title = page.meta_title || `${page.name} | Alpenwild`;
+    setPageSeo({
+      title: page.meta_title || `${page.name} | Alpenwild`,
+      description: page.meta_descriptions || "",
+      keywords: page.meta_keywords || "",
+      canonicalPath: `/staticpage/${encodeURIComponent(page.slug || slug)}/`,
+    });
     return () => {
       document.title = "Alpenwild";
     };
@@ -960,7 +966,7 @@ export default function StaticPage() {
                           <img
                             src={thumbnailAssetUrl(
                               category.listing_thumbnail_url ||
-                              category.listing_image_url,
+                                category.listing_image_url,
                               270,
                               183,
                             )}

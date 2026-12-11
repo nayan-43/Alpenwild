@@ -963,40 +963,40 @@ app.use(
 
 function createUserSchema() {
   return z
-  .object({
-    user_first_name: z.string().trim().min(1).max(255),
-    user_last_name: z.string().trim().min(1).max(255),
-    user_preferred_name: z.string().trim().min(1).max(255),
-    user_street_address: z.string().trim().min(1).max(255),
-    user_street_address1: z.string().max(255).default(""),
-    user_city: z.string().trim().min(1).max(255),
-    user_state: z.string().trim().min(1).max(255),
-    user_postal_code: z.string().trim().min(1).max(255),
-    user_country: z.string().trim().min(1).max(255),
-    user_day_phone: z.string().trim().min(1).max(255),
-    user_mobile_phone: z.string().trim().min(1).max(255),
-    user_email_address: z.string().trim().min(1).max(255),
-    user_date_of_birth: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be a valid date.")
-      .or(z.literal(""))
-      .default(""),
-    user_gender: z.enum(["", "Male", "Female"]).default(""),
-    user_shipping_email_address: z.string().trim().min(1).max(255),
-    user_shipping_first_name: z.string().trim().min(1).max(255),
-    user_shipping_last_name: z.string().trim().min(1).max(255),
-    user_shipping_street_address: z.string().trim().min(1).max(255),
-    user_shipping_street_address1: z.string().max(255).default(""),
-    user_shipping_city: z.string().trim().min(1).max(255),
-    user_shipping_state: z.string().trim().min(1).max(255),
-    user_shipping_country: z.string().trim().min(1).max(255),
-    user_shipping_postal_code: z.string().trim().min(1).max(255),
-    user_status: z.enum(["Active", "Inactive"]).default("Active"),
-  })
-  .transform((data) => ({
-    ...data,
-    user_date_of_birth: data.user_date_of_birth || null,
-  }));
+    .object({
+      user_first_name: z.string().trim().min(1).max(255),
+      user_last_name: z.string().trim().min(1).max(255),
+      user_preferred_name: z.string().trim().min(1).max(255),
+      user_street_address: z.string().trim().min(1).max(255),
+      user_street_address1: z.string().max(255).default(""),
+      user_city: z.string().trim().min(1).max(255),
+      user_state: z.string().trim().min(1).max(255),
+      user_postal_code: z.string().trim().min(1).max(255),
+      user_country: z.string().trim().min(1).max(255),
+      user_day_phone: z.string().trim().min(1).max(255),
+      user_mobile_phone: z.string().trim().min(1).max(255),
+      user_email_address: z.string().trim().min(1).max(255),
+      user_date_of_birth: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be a valid date.")
+        .or(z.literal(""))
+        .default(""),
+      user_gender: z.enum(["", "Male", "Female"]).default(""),
+      user_shipping_email_address: z.string().trim().min(1).max(255),
+      user_shipping_first_name: z.string().trim().min(1).max(255),
+      user_shipping_last_name: z.string().trim().min(1).max(255),
+      user_shipping_street_address: z.string().trim().min(1).max(255),
+      user_shipping_street_address1: z.string().max(255).default(""),
+      user_shipping_city: z.string().trim().min(1).max(255),
+      user_shipping_state: z.string().trim().min(1).max(255),
+      user_shipping_country: z.string().trim().min(1).max(255),
+      user_shipping_postal_code: z.string().trim().min(1).max(255),
+      user_status: z.enum(["Active", "Inactive"]).default("Active"),
+    })
+    .transform((data) => ({
+      ...data,
+      user_date_of_birth: data.user_date_of_birth || null,
+    }));
 }
 app.use(
   createUsersRouter({
@@ -2018,6 +2018,40 @@ async function ensureLegacyTripAdditionalPriceIdentity() {
   );
 }
 
+async function ensureLegacyTripAdditionalTravelerIdentity() {
+  await query(
+    "ALTER TABLE alpenwild_trips_additional_booking_user_tbl ADD COLUMN IF NOT EXISTS trips_user_id BIGINT",
+  );
+  await query(
+    "UPDATE alpenwild_trips_additional_booking_user_tbl SET trips_user_id=0 WHERE trips_user_id IS NULL",
+  );
+  await query(
+    "ALTER TABLE alpenwild_trips_additional_booking_user_tbl ALTER COLUMN trips_user_id SET DEFAULT 0",
+  );
+  await query(
+    "ALTER TABLE alpenwild_trips_additional_booking_user_tbl ALTER COLUMN trips_user_id SET NOT NULL",
+  );
+  if (
+    await resetIdentitySequenceIfNeeded(
+      "alpenwild_trips_additional_booking_user_tbl",
+      "trips_additional_booking_user_id",
+    )
+  )
+    return;
+  await query(
+    "CREATE SEQUENCE IF NOT EXISTS alpenwild_trips_additional_booking_user_id_seq",
+  );
+  await query(
+    "ALTER SEQUENCE alpenwild_trips_additional_booking_user_id_seq OWNED BY alpenwild_trips_additional_booking_user_tbl.trips_additional_booking_user_id",
+  );
+  await query(
+    "SELECT setval($$alpenwild_trips_additional_booking_user_id_seq$$, COALESCE((SELECT MAX(trips_additional_booking_user_id) FROM alpenwild_trips_additional_booking_user_tbl), 0) + 1, false)",
+  );
+  await query(
+    "ALTER TABLE alpenwild_trips_additional_booking_user_tbl ALTER COLUMN trips_additional_booking_user_id SET DEFAULT nextval($$alpenwild_trips_additional_booking_user_id_seq$$)",
+  );
+}
+
 async function ensureLegacyProductIdentity() {
   if (!useLegacyProducts()) return;
   if (
@@ -2659,9 +2693,10 @@ async function handleTripBooking(req, res, next) {
     for (const traveler of data.additional_travelers)
       await query(
         `INSERT INTO alpenwild_trips_additional_booking_user_tbl
-            (trips_booking_id,first_name,last_name,preferred_name,email_address,day_phone,mobile_phone,date_of_birth,gender)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            (trips_user_id,trips_booking_id,first_name,last_name,preferred_name,email_address,day_phone,mobile_phone,date_of_birth,gender)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         [
+          userId,
           booking.rows[0].id,
           traveler.first_name,
           traveler.last_name,
@@ -2950,9 +2985,11 @@ async function handleTripBooking(req, res, next) {
         },
         to: data.user_email_address,
         subject: data.email_subject || `${siteTitle} Trip Booking Confirmation`,
-        text:
+        html: createBookingConfirmationHtml(
+          data.first_name,
           data.email_message ||
-          `Your ${siteTitle} trip booking has been created. Booking ID: ${booking.rows[0].id}`,
+            `<p>Your ${siteTitle} trip booking has been created.</p><p>Booking ID: ${booking.rows[0].id}</p>`,
+        ),
       };
       await mailer.sendMail(message);
     }
@@ -3337,6 +3374,7 @@ await ensureLegacyUserIdentity();
 await ensureLegacyTripBookingIdentity();
 await ensureLegacyTripPaymentIdentity();
 await ensureLegacyTripAdditionalPriceIdentity();
+await ensureLegacyTripAdditionalTravelerIdentity();
 await ensureInvoiceIdentity();
 await ensurePublicTripPaymentRequestTable();
 await ensureLegacyMailingListIdentity();

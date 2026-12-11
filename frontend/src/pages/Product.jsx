@@ -10,6 +10,7 @@ import {
   thumbnailAssetUrl,
 } from "@/lib/assets";
 import { readShopCart, writeShopCart } from "@/lib/shopCart";
+import { setPageSeo } from "@/lib/seo";
 
 export default function Product() {
   const { slug } = useParams();
@@ -69,7 +70,12 @@ export default function Product() {
 
   useEffect(() => {
     if (product)
-      document.title = product.meta_title || `${product.name} | Alpenwild`;
+      setPageSeo({
+        title: product.meta_title || `${product.name} | Alpenwild`,
+        description: product.meta_descriptions || "",
+        keywords: product.meta_keywords || "",
+        canonicalPath: `/product/${encodeURIComponent(product.slug)}/`,
+      });
   }, [product]);
 
   const gallery = useMemo(

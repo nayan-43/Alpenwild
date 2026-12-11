@@ -107,3 +107,28 @@ test("header and footer newsletter success follow PHP confirmation-page flow", a
     /await submitNewsletterForm\(form\);\s*form\.reset\(\);\s*window\.grecaptcha\?\.reset\?\.\(\);\s*setFormState\(\{ busy: false, message: "", error: "" \}\);\s*navigate\("\/staticpage\/thank-you-for-subscribing\/"\);\s*window\.scrollTo\(\{ top: 0, left: 0, behavior: "auto" \}\)/,
   );
 });
+
+test("public React header includes the PHP LiveBeep widget", async () => {
+  const [phpHeader, reactHeader] = await Promise.all([
+    readFile(new URL("../../../header.php", import.meta.url), "utf8"),
+    readFile(
+      new URL(
+        "../../frontend/src/components/public/PublicHeader.jsx",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ]);
+
+  assert.match(phpHeader, /LiveBeep Script/);
+  assert.match(phpHeader, /livebeep-script/);
+  assert.match(
+    phpHeader,
+    /\/\/www\.livebeep\.com\/' \+ d\.domain \+ '\/eye\.js/,
+  );
+  assert.match(reactHeader, /livebeep-script/);
+  assert.match(
+    reactHeader,
+    /\/\/www\.livebeep\.com\/\$\{document\.domain\}\/eye\.js/,
+  );
+});

@@ -395,10 +395,11 @@ export default function Sidebar({
       <Link
         className="brand"
         to="/"
-        onClick={(event) => {
-          event.preventDefault();
-          setPage("dashboard");
-        }}
+        target="_blank"
+        // onClick={(event) => {
+        //   event.preventDefault();
+        //   setPage("dashboard");
+        // }}
       >
         <img
           src={thumbnailAssetUrl(

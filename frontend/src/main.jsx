@@ -32,6 +32,7 @@ const CheckoutConfirm = React.lazy(() => import("./pages/CheckoutConfirm"));
 const UserRegistration = React.lazy(() => import("./pages/UserRegistration"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
 import { localAppLink } from "@/lib/assets";
+import PublicIntegrations from "@/components/public/PublicIntegrations";
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -105,6 +106,7 @@ function PublicRedirectionResolver() {
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
+    <PublicIntegrations />
     <ScrollToTop />
     <PublicLegacyStylesheet />
     <PublicRedirectionResolver />

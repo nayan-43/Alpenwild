@@ -165,23 +165,39 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
 
   router.get("/sitemap.xml", async (_req, res, next) => {
     try {
-      const [pages, tripTypes, trips] = await Promise.all([
-        query(
-          `SELECT static_page_slug AS slug FROM alpenwild_static_page_tbl
+      const [pages, tripTypes, trips, categories, products, leaders] =
+        await Promise.all([
+          query(
+            `SELECT static_page_slug AS slug FROM alpenwild_static_page_tbl
             WHERE static_page_status='Active'
             ORDER BY static_page_order, static_page_id`,
-        ),
-        query(
-          `SELECT trip_type_slug AS slug FROM alpenwild_trip_type_tbl
+          ),
+          query(
+            `SELECT trip_type_slug AS slug FROM alpenwild_trip_type_tbl
             WHERE trip_type_status='Active'
             ORDER BY trip_type_order, trip_type_id`,
-        ),
-        query(
-          `SELECT trips_slug AS slug FROM alpenwild_trips_tbl
+          ),
+          query(
+            `SELECT trips_slug AS slug FROM alpenwild_trips_tbl
             WHERE trips_status='Active'
             ORDER BY trips_order, trips_id`,
-        ),
-      ]);
+          ),
+          query(
+            `SELECT category_slug AS slug FROM alpenwild_category_tbl
+            WHERE category_status='Active'
+            ORDER BY category_order, category_id`,
+          ),
+          query(
+            `SELECT product_slug AS slug FROM alpenwild_product_tbl
+            WHERE product_status='Active'
+            ORDER BY product_order, product_id`,
+          ),
+          query(
+            `SELECT trip_leader_slug AS slug FROM alpenwild_trip_leader_tbl
+            WHERE trip_leader_status='Active'
+            ORDER BY trip_leader_order, trip_leader_id`,
+          ),
+        ]);
       const origin =
         typeof config.clientOrigin === "string" &&
         config.clientOrigin !== "true"
@@ -192,6 +208,9 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
           pages: pages.rows,
           tripTypes: tripTypes.rows,
           trips: trips.rows,
+          categories: categories.rows,
+          products: products.rows,
+          leaders: leaders.rows,
         }),
       );
     } catch (error) {

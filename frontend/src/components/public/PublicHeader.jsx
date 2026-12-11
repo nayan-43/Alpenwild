@@ -1,5 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import $ from "@/vendor/jqueryValidationEngine";
 import PublicLoader from "@/components/public/PublicLoader";
 import { localAssetUrl, thumbnailAssetUrl } from "@/lib/assets";
@@ -32,9 +37,32 @@ function resetCaptcha(form) {
   if (widgetId !== undefined) window.grecaptcha?.reset?.(Number(widgetId));
 }
 
+function loadLiveBeepChat() {
+  if (document.getElementById("livebeep-script")) return;
+
+  let url = `//www.livebeep.com/${document.domain}/eye.js`;
+  const eventHash = window.location.href.split(/#ev!/)[1];
+  if (eventHash) {
+    url += `?_e=${encodeURIComponent(eventHash)}`;
+  } else {
+    const visitorCookie = document.cookie.match(/.*\_evV=(\w+)\b.*/);
+    if (visitorCookie) url += `?_v=${encodeURIComponent(visitorCookie[1])}`;
+  }
+
+  const script = document.createElement("script");
+  script.type = "text/javascript";
+  script.src = url;
+  script.id = "livebeep-script";
+  const firstScript = document.getElementsByTagName("script")[0];
+  firstScript?.parentNode?.insertBefore(script, firstScript);
+}
+
 export default function PublicHeader() {
   const location = useLocation();
   const navigate = useNavigate();
+  useEffect(() => {
+    loadLiveBeepChat();
+  }, []);
   const [searchParams] = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMenuPath, setMobileMenuPath] = useState([]);
@@ -201,7 +229,7 @@ export default function PublicHeader() {
             .then((body) => {
               throw new Error(
                 body.message ||
-                `Unable to load the navigation (${response.status}).`,
+                  `Unable to load the navigation (${response.status}).`,
               );
             });
         }
@@ -740,7 +768,12 @@ export default function PublicHeader() {
                     ],
                   ].map(([name, value, label]) => (
                     <div className="checkbox" key={name}>
-                      <input type="checkbox" name={name} value={value} id={name} />{" "}
+                      <input
+                        type="checkbox"
+                        name={name}
+                        value={value}
+                        id={name}
+                      />{" "}
                       <label htmlFor={name}>{label}</label>
                     </div>
                   ))}

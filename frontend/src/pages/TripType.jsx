@@ -6,6 +6,7 @@ import PublicHeader from "@/components/public/PublicHeader";
 import PublicLoader from "@/components/public/PublicLoader";
 import { localAppLink, localAssetUrl, thumbnailAssetUrl } from "@/lib/assets";
 import { tripDuration } from "@/lib/tripDuration";
+import { setPageSeo } from "@/lib/seo";
 
 function imageUrl(item, type) {
   const value =
@@ -36,7 +37,12 @@ export default function TripType() {
 
   useEffect(() => {
     if (!tripType) return undefined;
-    document.title = tripType.meta_title || `${tripType.name} | Alpenwild`;
+    setPageSeo({
+      title: tripType.meta_title || `${tripType.name} | Alpenwild`,
+      description: tripType.meta_descriptions || "",
+      keywords: tripType.meta_keywords || "",
+      canonicalPath: `/triptype/${encodeURIComponent(tripType.slug)}/`,
+    });
     return () => {
       document.title = "Alpenwild";
     };

@@ -12,6 +12,7 @@ import {
   thumbnailAssetUrl,
 } from "../lib/assets";
 import { youtubeVideoId } from "../lib/publicVideos";
+import { setPageSeo } from "@/lib/seo";
 
 function imageUrl(trip, folder) {
   const value = localAssetUrl(
@@ -328,7 +329,12 @@ export default function Trip() {
 
   useEffect(() => {
     if (!trip) return undefined;
-    document.title = trip.meta_title || `${trip.name} | Alpenwild`;
+    setPageSeo({
+      title: trip.meta_title || `${trip.name} | Alpenwild`,
+      description: trip.meta_descriptions || "",
+      keywords: trip.meta_keywords || "",
+      canonicalPath: `/trip/${encodeURIComponent(trip.slug)}/overview/`,
+    });
     return () => {
       document.title = "Alpenwild";
     };
