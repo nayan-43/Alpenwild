@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: alpenwild
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: VITE_ENABLE_RECAPTCHA
+        value: true
+      - key: VITE_RECAPTCHA_SITE_KEY
+        sync: false
+      - key: RECAPTCHA_SECRET
+        sync: false
+      - key: CALLBACK_RECIPIENT_EMAIL
+        sync: false
+      - key: AUTHORIZE_NET_LOGIN
+        sync: false
+      - key: AUTHORIZE_NET_TRANSACTION_KEY
+        sync: false
+      - key: AUTHORIZE_NET_SANDBOX
+        value: false

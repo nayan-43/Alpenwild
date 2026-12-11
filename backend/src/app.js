@@ -404,6 +404,15 @@ await fs.mkdir(config.staticPageBoxImageUploadDir, { recursive: true });
 await fs.mkdir(config.staticPageDescriptionUploadDir, { recursive: true });
 await fs.mkdir(config.uploadDir, { recursive: true });
 await fs.mkdir(config.contestUploadDir, { recursive: true });
+if (process.env.NODE_ENV === "production" && !config.databaseUrl) {
+  throw new Error("DATABASE_URL is required in production.");
+}
+if (
+  process.env.NODE_ENV === "production" &&
+  (!config.clientOrigin || config.clientOrigin === true)
+) {
+  throw new Error("CLIENT_ORIGIN is required in production.");
+}
 const { categorySelect, serializeCategory, categoryBoxImagesFor } =
   createCategoryDataHelpers({ query, config });
 app.use(helmet({ crossOriginResourcePolicy: false }));
