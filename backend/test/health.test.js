@@ -25,37 +25,21 @@ test("admin auth does not require extra administrator columns", async () => {
   );
 });
 
-test("migration removes duplicate non-prefixed application tables", async () => {
+test("migration contains the complete imported schema without data", async () => {
   const migration = await (
     await import("node:fs/promises")
   ).readFile(
     new URL("../../database/001_initial.sql", import.meta.url),
     "utf8",
   );
-  for (const table of [
-    "activities",
-    "admin_users",
-    "attribute_types",
-    "attribute_values",
-    "discounts",
-    "email_templates",
-    "locations",
-    "product_attributes",
-    "products",
-    "redirections",
-    "site_settings",
-    "static_pages",
-    "testimonials",
-    "trip_type_box_images",
-    "trip_types",
-    "users",
-  ]) {
-    assert.doesNotMatch(
-      migration,
-      new RegExp(`CREATE TABLE IF NOT EXISTS ${table}\\b`),
-    );
-    assert.match(migration, new RegExp(`DROP TABLE IF EXISTS ${table}\\b`));
-  }
+  const tables = migration.match(/^CREATE TABLE public\.alpenwild_/gm) || [];
+  assert.equal(tables.length, 55);
+  assert.doesNotMatch(migration, /^COPY |^INSERT INTO /m);
+  assert.match(migration, /CREATE SCHEMA IF NOT EXISTS public/);
+  assert.match(migration, /CREATE TABLE public\.alpenwild_trips_tbl/);
+  assert.match(migration, /CREATE TABLE public\.alpenwild_trips_payment_tbl/);
+  assert.match(migration, /CREATE TABLE public\.alpenwild_contest_tbl/);
+  assert.match(migration, /CREATE TABLE public\.alpenwild_invoice_tbl/);
 });
 
 test("category migration matches the legacy PHP shop category form", async () => {
@@ -65,7 +49,7 @@ test("category migration matches the legacy PHP shop category form", async () =>
     new URL("../../database/001_initial.sql", import.meta.url),
     "utf8",
   );
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS alpenwild_category_tbl/);
+  assert.match(migration, /CREATE TABLE public\.alpenwild_category_tbl/);
   assert.match(migration, /category_parent_id/);
   assert.match(migration, /category_banner_title/);
   assert.match(migration, /category_banner_sub_title/);
@@ -73,7 +57,7 @@ test("category migration matches the legacy PHP shop category form", async () =>
   assert.match(migration, /category_order/);
   assert.match(
     migration,
-    /CREATE TABLE IF NOT EXISTS alpenwild_category_box_image_tbl/,
+    /CREATE TABLE public\.alpenwild_category_box_image_tbl/,
   );
   assert.match(migration, /category_box_image_title/);
   assert.match(migration, /category_box_image_link/);
@@ -86,10 +70,7 @@ test("attribute type migration matches the legacy PHP admin form", async () => {
     new URL("../../database/001_initial.sql", import.meta.url),
     "utf8",
   );
-  assert.match(
-    migration,
-    /CREATE TABLE IF NOT EXISTS alpenwild_attribute_type_tbl/,
-  );
+  assert.match(migration, /CREATE TABLE public\.alpenwild_attribute_type_tbl/);
   assert.match(migration, /attribute_type_name/);
   assert.match(migration, /attribute_type_status/);
 });
@@ -133,14 +114,8 @@ test("attribute value migration matches the legacy PHP admin form", async () => 
     new URL("../../database/001_initial.sql", import.meta.url),
     "utf8",
   );
-  assert.match(
-    migration,
-    /CREATE TABLE IF NOT EXISTS alpenwild_attribute_value_tbl/,
-  );
-  assert.match(
-    migration,
-    /attribute_type_id BIGINT NOT NULL REFERENCES alpenwild_attribute_type_tbl/,
-  );
+  assert.match(migration, /CREATE TABLE public\.alpenwild_attribute_value_tbl/);
+  assert.match(migration, /attribute_type_id integer NOT NULL/);
   assert.match(migration, /attribute_value_order/);
   assert.match(migration, /attribute_value_status/);
 });
@@ -152,17 +127,17 @@ test("product migration matches the legacy PHP product form", async () => {
     new URL("../../database/001_initial.sql", import.meta.url),
     "utf8",
   );
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS alpenwild_product_tbl/);
-  assert.match(migration, /category_id BIGINT NOT NULL/);
+  assert.match(migration, /CREATE TABLE public\.alpenwild_product_tbl/);
+  assert.match(migration, /category_id integer NOT NULL/);
   assert.match(migration, /product_short_descriptions/);
   assert.match(migration, /product_listing_image/);
   assert.match(
     migration,
-    /CREATE TABLE IF NOT EXISTS alpenwild_product_additional_image_tbl/,
+    /CREATE TABLE public\.alpenwild_product_additional_image_tbl/,
   );
   assert.match(
     migration,
-    /CREATE TABLE IF NOT EXISTS alpenwild_product_box_image_tbl/,
+    /CREATE TABLE public\.alpenwild_product_box_image_tbl/,
   );
 });
 
@@ -173,12 +148,7 @@ test("redirection migration matches the legacy PHP redirection form", async () =
     new URL("../../database/001_initial.sql", import.meta.url),
     "utf8",
   );
-  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS redirections/);
-  assert.match(migration, /DROP TABLE IF EXISTS redirections/);
-  assert.match(
-    migration,
-    /CREATE TABLE IF NOT EXISTS alpenwild_redirection_tbl/,
-  );
+  assert.match(migration, /CREATE TABLE public\.alpenwild_redirection_tbl/);
   assert.match(migration, /old_redirection_url/);
   assert.match(migration, /new_redirection_url/);
 });

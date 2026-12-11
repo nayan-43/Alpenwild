@@ -22,11 +22,13 @@ The structure is now split into `frontend` and `backend`:
 1. Copy `.env.example` to `.env` and set `DATABASE_URL` to your PostgreSQL database. The API requires PostgreSQL and will not start without this setting.
 2. Run `npm install` inside this folder.
 3. Ensure the existing `alpenwild_*` tables and data are present in PostgreSQL.
-4. Run `npm run db:migrate`.
+4. For a brand-new PostgreSQL database, run `npm run db:migrate`. The migration creates the complete schema only; it does not import existing records. Do not run it against an already-populated database.
 5. Run `npm run dev`.
 6. Open `http://localhost:5173` for the React public entry point or `http://localhost:5173/administrator` for administration.
 
-The migration uses the existing administrator table and removes transitional non-prefixed duplicate tables; administrator authentication relies on the existing `administrator_password` field.
+The schema migration is generated from the imported PHP-compatible PostgreSQL structure and contains 55 `alpenwild_*` tables plus their sequences, indexes, and constraints. Administrator authentication relies on the existing `administrator_password` field.
+
+The original MySQL dump contains 55 tables, including the external WordPress `wp_posts` table. That table is intentionally not included because trip-leader author data is read from separate configured WordPress MySQL databases. PostgreSQL adds `alpenwild_public_trip_payment_request_tbl` for payment-request idempotency and `product_attribute_value_status` for active/inactive product attribute values. MySQL `ENUM` columns were converted to PostgreSQL `character varying` values; application validation continues to restrict their allowed values.
 
 Public forms do not require administrator authentication. Set `VITE_ENABLE_RECAPTCHA=false` in `.env` to disable CAPTCHA on public forms; set it to `true` and provide `VITE_RECAPTCHA_SITE_KEY` (the public Google site key) and `RECAPTCHA_SECRET` (the private server-side key) to enable reCAPTCHA on every form and server-side verification. Change `VITE_RECAPTCHA_SITE_KEY` once to update the key used by all frontend CAPTCHA widgets. Restart the Vite development server or rebuild the frontend after changing Vite environment variables. SMTP settings (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`) are required for callback email and admin password recovery. Callback email goes to `CALLBACK_RECIPIENT_EMAIL`; admin recovery sends a PHP-compatible generated password to the same recipients used by the PHP recovery page and updates only `administrator_password` using the PHP MD5 format. Public and admin images are served from the application's local `uploads` directory.
 
