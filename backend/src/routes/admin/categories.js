@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../../storage.js";
 import { z } from "zod";
 
 export function createAdminCategoriesRouter({
@@ -77,9 +78,10 @@ export function createAdminCategoriesRouter({
       }
       if (file) {
         const filename = safeFilename(file, `category-box-${boxId}`);
-        await fs.rename(
-          file.path,
-          path.join(config.categoryBoxImageUploadDir, filename),
+        await storeUploadedFile(
+          file,
+          config.categoryBoxImageUploadDir,
+          filename,
         );
         await query(
           "UPDATE alpenwild_category_box_image_tbl SET category_box_image=$1 WHERE category_box_image_id=$2",
@@ -133,13 +135,15 @@ export function createAdminCategoriesRouter({
         : null;
       const listingFilename = safeFilename(listingFile, "category-listing");
       if (bannerFile)
-        await fs.rename(
-          bannerFile.path,
-          path.join(config.categoryBannerUploadDir, bannerFilename),
+        await storeUploadedFile(
+          bannerFile,
+          config.categoryBannerUploadDir,
+          bannerFilename,
         );
-      await fs.rename(
-        listingFile.path,
-        path.join(config.categoryListingUploadDir, listingFilename),
+      await storeUploadedFile(
+        listingFile,
+        config.categoryListingUploadDir,
+        listingFilename,
       );
       await query(
         `UPDATE alpenwild_category_tbl
@@ -230,14 +234,16 @@ export function createAdminCategoriesRouter({
         ? safeFilename(listingFile, "category-listing")
         : null;
       if (bannerFile)
-        await fs.rename(
-          bannerFile.path,
-          path.join(config.categoryBannerUploadDir, bannerFilename),
+        await storeUploadedFile(
+          bannerFile,
+          config.categoryBannerUploadDir,
+          bannerFilename,
         );
       if (listingFile)
-        await fs.rename(
-          listingFile.path,
-          path.join(config.categoryListingUploadDir, listingFilename),
+        await storeUploadedFile(
+          listingFile,
+          config.categoryListingUploadDir,
+          listingFilename,
         );
       const result = await query(
         `UPDATE alpenwild_category_tbl SET category_parent_id=$1, category_name=$2,

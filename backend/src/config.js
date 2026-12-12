@@ -139,6 +139,9 @@ export const config = {
     "description",
   ),
   contestUploadSubdir,
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || "",
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || "",
   contestUploadDir: path.join(uploadDir, contestUploadSubdir),
   productUploadSubdir: process.env.PRODUCT_UPLOAD_SUBDIR || "product",
   productUploadDir: path.join(

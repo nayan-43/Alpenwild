@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../storage.js";
 import { z } from "zod";
 
 const specialFeatureSchema = z.object({
@@ -45,7 +46,9 @@ export function createSpecialFeaturesRouter({
            FROM alpenwild_special_feature_tbl`
         : `SELECT id, title, text, link, image_filename, image_alt,
             display_order, status FROM special_features`;
-      const result = await query(`${select} ORDER BY display_order ASC, id ASC`);
+      const result = await query(
+        `${select} ORDER BY display_order ASC, id ASC`,
+      );
       res.json(result.rows.map(serializeSpecialFeature));
     } catch (error) {
       next(error);
@@ -87,9 +90,10 @@ export function createSpecialFeaturesRouter({
           );
         }
         const filename = `${Date.now()}-${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-        await fs.rename(
-          req.file.path,
-          path.join(config.specialFeatureUploadDir, filename),
+        await storeUploadedFile(
+          req.file,
+          config.specialFeatureUploadDir,
+          filename,
         );
         const result = useLegacySpecialFeatures()
           ? await query(
@@ -175,9 +179,10 @@ export function createSpecialFeaturesRouter({
         let filename = null;
         if (req.file) {
           filename = `${Date.now()}-${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-          await fs.rename(
-            req.file.path,
-            path.join(config.specialFeatureUploadDir, filename),
+          await storeUploadedFile(
+            req.file,
+            config.specialFeatureUploadDir,
+            filename,
           );
         }
         const oldOrder = Number(current.rows[0].display_order);

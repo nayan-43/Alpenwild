@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../../storage.js";
 import { z } from "zod";
 
 const tripDateSchema = z
@@ -250,10 +251,7 @@ async function saveTripRelations({
       let image = box.image || "";
       if (uploaded) {
         image = safeFilename(uploaded, "box");
-        await fs.rename(
-          uploaded.path,
-          path.join(config.tripBoxImageUploadDir, image),
-        );
+        await storeUploadedFile(uploaded, config.tripBoxImageUploadDir, image);
       }
       await client.query(
         `INSERT INTO alpenwild_trips_box_image_tbl (trips_box_image_id,trips_id,trips_box_image,trips_box_image_alt,trips_box_image_title,trips_box_image_link,trips_box_image_order) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
@@ -332,14 +330,12 @@ export function createAdminTripsRouter({
         map: safeFilename(map, "map"),
         listing: safeFilename(listing, "listing"),
       };
-      await fs.rename(
-        banner.path,
-        path.join(config.tripBannerUploadDir, names.banner),
-      );
-      await fs.rename(map.path, path.join(config.tripMapUploadDir, names.map));
-      await fs.rename(
-        listing.path,
-        path.join(config.tripListingUploadDir, names.listing),
+      await storeUploadedFile(banner, config.tripBannerUploadDir, names.banner);
+      await storeUploadedFile(map, config.tripMapUploadDir, names.map);
+      await storeUploadedFile(
+        listing,
+        config.tripListingUploadDir,
+        names.listing,
       );
       const result = await query(
         `INSERT INTO alpenwild_trips_tbl
@@ -473,7 +469,7 @@ export function createAdminTripsRouter({
               : key === "map"
                 ? config.tripMapUploadDir
                 : config.tripListingUploadDir;
-          await fs.rename(uploaded.path, path.join(directory, names[key]));
+          await storeUploadedFile(uploaded, directory, names[key]);
         }
       }
       await query(

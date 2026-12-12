@@ -3,6 +3,7 @@ import path from "node:path";
 import { Router } from "express";
 import { ZipArchive } from "archiver";
 import { z } from "zod";
+import { cloudinaryUrlForUploadPath, storageEnabled } from "../../storage.js";
 
 async function sendContestSubmissionArchive(res, rows, contestUploadDir) {
   const csvValue = (value) => {
@@ -36,6 +37,18 @@ async function sendContestSubmissionArchive(res, rows, contestUploadDir) {
       .filter((row) => row.submission_image)
       .map(async (row) => {
         const name = path.basename(row.submission_image);
+        const cloudinaryUrl = storageEnabled()
+          ? cloudinaryUrlForUploadPath(`uploads/contest/${name}`)
+          : "";
+        if (cloudinaryUrl) {
+          const response = await fetch(cloudinaryUrl);
+          if (!response.ok)
+            throw new Error(`Unable to download contest image ${name}.`);
+          return {
+            name,
+            image: Buffer.from(await response.arrayBuffer()),
+          };
+        }
         const image = await fs.readFile(path.join(contestUploadDir, name));
         return { name, image };
       }),

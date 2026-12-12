@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { storeUploadedFile } from "./storage.js";
 import path from "node:path";
 import { z } from "zod";
 
@@ -87,9 +88,10 @@ export async function saveTripLeaderDescriptions(
     let image = block.image || "";
     if (uploaded) {
       image = safeFilename(uploaded, "leader-description");
-      await fs.rename(
-        uploaded.path,
-        path.join(config.tripLeaderDescriptionUploadDir, image),
+      await storeUploadedFile(
+        uploaded,
+        config.tripLeaderDescriptionUploadDir,
+        image,
       );
     }
     await query(

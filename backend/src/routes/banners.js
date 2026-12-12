@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../storage.js";
 import { z } from "zod";
 
 const bannerSchema = z.object({
@@ -66,10 +67,7 @@ export function createBannersRouter({
         if (!req.file)
           return res.status(400).json({ message: "Banner image is required." });
         const filename = `${Date.now()}-${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-        await fs.rename(
-          req.file.path,
-          path.join(config.bannerUploadDir, filename),
-        );
+        await storeUploadedFile(req.file, config.bannerUploadDir, filename);
 
         const result = useLegacyBanners()
           ? await query(
@@ -134,10 +132,7 @@ export function createBannersRouter({
         let filename = null;
         if (req.file) {
           filename = `${Date.now()}-${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-          await fs.rename(
-            req.file.path,
-            path.join(config.bannerUploadDir, filename),
-          );
+          await storeUploadedFile(req.file, config.bannerUploadDir, filename);
         }
 
         const result = useLegacyBanners()

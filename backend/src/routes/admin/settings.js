@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../../storage.js";
 import { z } from "zod";
 
 export function createAdminSettingsRouter({
@@ -57,7 +58,7 @@ export function createAdminSettingsRouter({
           const file = req.files?.[key]?.[0];
           if (!file) continue;
           const filename = safeFilename(file, key);
-          await fs.rename(file.path, path.join(config.uploadDir, filename));
+          await storeUploadedFile(file, config.uploadDir, filename);
           settings[key] = `uploads/${filename}`;
         }
         for (const [key, value] of Object.entries(settings)) {

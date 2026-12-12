@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../../storage.js";
 import { z } from "zod";
 import {
   createTripLeaderSerializer,
@@ -129,9 +130,10 @@ export function createAdminTripLeadersRouter({
           .status(400)
           .json({ message: "Leader listing image is required." });
       const listingImage = safeFilename(listingFile, "leader");
-      await fs.rename(
-        listingFile.path,
-        path.join(config.tripLeaderUploadDir, listingImage),
+      await storeUploadedFile(
+        listingFile,
+        config.tripLeaderUploadDir,
+        listingImage,
       );
       const blocks = parseTripLeaderDescriptionBlocks(data.description_blocks);
       await query(
@@ -205,9 +207,10 @@ export function createAdminTripLeadersRouter({
           ? safeFilename(listingFile, "leader")
           : current.rows[0].trip_leader_listing_image;
         if (listingFile)
-          await fs.rename(
-            listingFile.path,
-            path.join(config.tripLeaderUploadDir, listingImage),
+          await storeUploadedFile(
+            listingFile,
+            config.tripLeaderUploadDir,
+            listingImage,
           );
         const oldOrder = Number(current.rows[0].trip_leader_order);
         if (data.display_order < oldOrder) {

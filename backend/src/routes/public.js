@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { Router } from "express";
 import sharp from "sharp";
+import { cloudinaryUrlForUploadPath, storageEnabled } from "../storage.js";
 
 export function createPublicRouter({ config, query, buildSitemapXml }) {
   const router = Router();
@@ -78,7 +79,38 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
       const sourcePath = path.resolve(uploadRoot, decodedSource);
       if (!sourcePath.startsWith(`${uploadRoot}${path.sep}`))
         return res.status(400).json({ message: "Invalid thumbnail source." });
-      const realSourcePath = await fs.realpath(sourcePath);
+      let realSourcePath;
+      try {
+        realSourcePath = await fs.realpath(sourcePath);
+      } catch (error) {
+        if (error.code !== "ENOENT" || !storageEnabled()) throw error;
+        const cloudinaryUrl = cloudinaryUrlForUploadPath(sourceUrl);
+        if (!cloudinaryUrl) throw error;
+        const cloudinaryResponse = await fetch(cloudinaryUrl);
+        if (!cloudinaryResponse.ok) throw error;
+        const sourceBuffer = Buffer.from(
+          await cloudinaryResponse.arrayBuffer(),
+        );
+        const sourceMetadata = await sharp(sourceBuffer).metadata();
+        const outputFormat =
+          zoomCrop === 2 || !sourceMetadata.hasAlpha ? "jpeg" : "png";
+        const resized = sharp(sourceBuffer).resize(width, height, {
+          fit: ["fill", "cover", "contain", "inside"][zoomCrop],
+          position: "centre",
+          withoutEnlargement: false,
+          ...(zoomCrop === 2 ? { background: "#ffffff" } : {}),
+        });
+        const thumbnail =
+          outputFormat === "png"
+            ? await resized.png({ compressionLevel: 9 }).toBuffer()
+            : await resized
+                .flatten({ background: "#ffffff" })
+                .jpeg({ quality })
+                .toBuffer();
+        return res
+          .type(outputFormat === "png" ? "image/png" : "image/jpeg")
+          .send(thumbnail);
+      }
       if (
         !realSourcePath.startsWith(`${uploadRoot}${path.sep}`) ||
         realSourcePath

@@ -39,3 +39,11 @@ services:
         sync: false
       - key: AUTHORIZE_NET_SANDBOX
         value: false
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

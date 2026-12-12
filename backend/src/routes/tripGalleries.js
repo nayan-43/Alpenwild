@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../storage.js";
 import { z } from "zod";
 
 const tripGallerySelect = `SELECT g.trips_gallery_id AS id,
@@ -33,7 +34,12 @@ const tripGallerySchema = z.object({
   status: z.enum(["Active", "Inactive"]).default("Active"),
 });
 
-export function createTripGalleriesRouter({ query, upload, config, safeFilename }) {
+export function createTripGalleriesRouter({
+  query,
+  upload,
+  config,
+  safeFilename,
+}) {
   const router = Router();
 
   function tripGalleryImageUrl(filename) {
@@ -90,10 +96,7 @@ export function createTripGalleriesRouter({ query, upload, config, safeFilename 
             .json({ message: "An image or YouTube URL is required." });
         const image = req.file ? safeFilename(req.file, "gallery") : "";
         if (req.file)
-          await fs.rename(
-            req.file.path,
-            path.join(config.tripGalleryUploadDir, image),
-          );
+          await storeUploadedFile(req.file, config.tripGalleryUploadDir, image);
         const result = await insertTripGallery([
           data.trip_id,
           image,
@@ -135,10 +138,7 @@ export function createTripGalleriesRouter({ query, upload, config, safeFilename 
             .status(400)
             .json({ message: "An image or YouTube URL is required." });
         if (req.file)
-          await fs.rename(
-            req.file.path,
-            path.join(config.tripGalleryUploadDir, image),
-          );
+          await storeUploadedFile(req.file, config.tripGalleryUploadDir, image);
         await query(
           `UPDATE alpenwild_trips_gallery_tbl SET trips_id=$1, trips_gallery_image=$2,
         youtube_video_url=$3, trips_gallery_image_alt=$4, trips_gallery_order=$5,

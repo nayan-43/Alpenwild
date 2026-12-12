@@ -52,3 +52,15 @@ The backend includes standalone scripts intended to be run by the production hos
 - `npm run cron:cleanup-unsuccessful-bookings` previews the exact zero-payment and booking-ID-zero records targeted by the PHP cleanup. It deletes nothing unless invoked with `npm run cron:cleanup-unsuccessful-bookings -- --execute`. Review the preview before enabling it; it intentionally preserves the legacy PHP rule, which has no booking-age limit.
 
 Use the hosting provider's scheduler to set the intended frequency and timezone after verifying the old site's actual cron configuration. The payment reminder uses PostgreSQL `CURRENT_DATE`, so configure the database session timezone to match the legacy PHP site's timezone. Run both commands manually in preview mode first and retain scheduler logs. The old `crondeleteunwantedfile.php` is not migrated; configure static-file restrictions in the deployed web server instead.
+
+## Cloudinary uploads
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to enable Cloudinary storage. New admin uploads are sent to Cloudinary and database filename fields remain unchanged. Existing local files continue to be served when present; missing local files are redirected to Cloudinary.
+
+Migrate the existing upload folder with:
+
+```bash
+npm run storage:migrate-cloudinary
+```
+
+The migration preserves the existing folder structure under `alpenwild/`, skips `.thumbnail-cache`, and can be rerun safely without overwriting existing Cloudinary assets. It uploads directly rather than making an Admin API lookup for every file, avoiding Cloudinary's 500-operation Admin API rate limit; existing assets are reported as skipped. Use `UPLOAD_CONCURRENCY=4` to adjust upload concurrency. To diagnose a migration failure before retrying the full folder, set `UPLOAD_MIGRATION_LIMIT=1` to process only the first file. The migration may take several hours for the full 6.5 GB folder. Do not delete the local upload folder until representative images, PDFs, and admin uploads have been verified on the deployed site.

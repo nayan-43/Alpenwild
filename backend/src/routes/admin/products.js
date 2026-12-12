@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../../storage.js";
 import { z } from "zod";
 
 const productSchema = z.object({
@@ -139,14 +140,16 @@ export function createAdminProductsRouter({
         ? safeFilename(listing, "product-listing")
         : "";
       if (banner)
-        await fs.rename(
-          banner.path,
-          path.join(config.productBannerUploadDir, bannerName),
+        await storeUploadedFile(
+          banner,
+          config.productBannerUploadDir,
+          bannerName,
         );
       if (listing)
-        await fs.rename(
-          listing.path,
-          path.join(config.productListingUploadDir, listingName),
+        await storeUploadedFile(
+          listing,
+          config.productListingUploadDir,
+          listingName,
         );
       if (useLegacyProducts()) {
         await query(
@@ -232,9 +235,10 @@ export function createAdminProductsRouter({
             ? safeFilename(file, `product-box-${productId}-${index}`)
             : "";
           if (file)
-            await fs.rename(
-              file.path,
-              path.join(config.productBoxImageUploadDir, imageName),
+            await storeUploadedFile(
+              file,
+              config.productBoxImageUploadDir,
+              imageName,
             );
           await query(
             `INSERT INTO alpenwild_product_box_image_tbl
@@ -249,9 +253,10 @@ export function createAdminProductsRouter({
         (item) => item.fieldname === "additional_images",
       )) {
         const imageName = safeFilename(file, `product-additional-${productId}`);
-        await fs.rename(
-          file.path,
-          path.join(config.productAdditionalUploadDir, imageName),
+        await storeUploadedFile(
+          file,
+          config.productAdditionalUploadDir,
+          imageName,
         );
         await query(
           "INSERT INTO alpenwild_product_additional_image_tbl (product_id, additional_image) VALUES ($1,$2)",
@@ -310,14 +315,16 @@ export function createAdminProductsRouter({
         ? safeFilename(listing, "product-listing")
         : null;
       if (banner)
-        await fs.rename(
-          banner.path,
-          path.join(config.productBannerUploadDir, bannerName),
+        await storeUploadedFile(
+          banner,
+          config.productBannerUploadDir,
+          bannerName,
         );
       if (listing)
-        await fs.rename(
-          listing.path,
-          path.join(config.productListingUploadDir, listingName),
+        await storeUploadedFile(
+          listing,
+          config.productListingUploadDir,
+          listingName,
         );
       const result = useLegacyProducts()
         ? await query(
@@ -378,9 +385,10 @@ export function createAdminProductsRouter({
           ? safeFilename(file, `product-box-${req.params.id}-${index}`)
           : null;
         if (file)
-          await fs.rename(
-            file.path,
-            path.join(config.productBoxImageUploadDir, imageName),
+          await storeUploadedFile(
+            file,
+            config.productBoxImageUploadDir,
+            imageName,
           );
         if (box.id) {
           await query(
@@ -421,9 +429,10 @@ export function createAdminProductsRouter({
           file,
           `product-additional-${req.params.id}`,
         );
-        await fs.rename(
-          file.path,
-          path.join(config.productAdditionalUploadDir, imageName),
+        await storeUploadedFile(
+          file,
+          config.productAdditionalUploadDir,
+          imageName,
         );
         await query(
           "INSERT INTO alpenwild_product_additional_image_tbl (product_id, additional_image) VALUES ($1,$2)",

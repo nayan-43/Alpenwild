@@ -11,6 +11,7 @@
     "db:migrate": "node backend/src/migrate.js",
     "cron:payment-reminders": "node backend/scripts/payment-reminders.js",
     "cron:cleanup-unsuccessful-bookings": "node backend/scripts/cleanup-unsuccessful-bookings.js",
+    "storage:migrate-cloudinary": "node backend/scripts/migrate-uploads-to-cloudinary.js",
     "format": "prettier --write \"frontend/src/**/*.{js,jsx,css}\" \"backend/src/**/*.js\" \"*.{json,md}\"",
     "build": "vite build --config frontend/vite.config.js",
     "test": "node --test backend/test/*.test.js"

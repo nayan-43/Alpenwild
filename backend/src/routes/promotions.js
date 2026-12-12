@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../storage.js";
 import { z } from "zod";
 
 const promotionSchema = z.object({
@@ -89,10 +90,7 @@ export function createPromotionsRouter({
           );
         }
         const filename = `${Date.now()}-${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-        await fs.rename(
-          req.file.path,
-          path.join(config.promotionsUploadDir, filename),
-        );
+        await storeUploadedFile(req.file, config.promotionsUploadDir, filename);
         const result = useLegacyPromotions()
           ? await query(
               `INSERT INTO alpenwild_offers_promotions_tbl
@@ -175,9 +173,10 @@ export function createPromotionsRouter({
         let filename = null;
         if (req.file) {
           filename = `${Date.now()}-${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-          await fs.rename(
-            req.file.path,
-            path.join(config.promotionsUploadDir, filename),
+          await storeUploadedFile(
+            req.file,
+            config.promotionsUploadDir,
+            filename,
           );
         }
         const oldOrder = Number(current.rows[0].display_order);

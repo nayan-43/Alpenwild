@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { storeUploadedFile } from "../../storage.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -62,10 +63,7 @@ export function createAdminStaticPagesRouter({
       const banner = uploadedFile(req.files, "banner_image");
       const filename = banner ? safeFilename(banner, "static-page") : "";
       if (banner)
-        await fs.rename(
-          banner.path,
-          path.join(config.staticPageUploadDir, filename),
-        );
+        await storeUploadedFile(banner, config.staticPageUploadDir, filename);
       const slug = slugify(data.slug || data.name);
       await shiftStaticPageOrders(data.parent_id, data.display_order, "up");
       const result = useLegacyStaticPages()
@@ -185,10 +183,7 @@ export function createAdminStaticPagesRouter({
         const banner = uploadedFile(req.files, "banner_image");
         const filename = banner ? safeFilename(banner, "static-page") : null;
         if (banner)
-          await fs.rename(
-            banner.path,
-            path.join(config.staticPageUploadDir, filename),
-          );
+          await storeUploadedFile(banner, config.staticPageUploadDir, filename);
         if (current.parent_id === data.parent_id) {
           if (data.display_order < current.display_order)
             await query(

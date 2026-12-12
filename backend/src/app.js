@@ -19,6 +19,11 @@ import { createTripLeaderPostsService } from "./tripLeaderPosts.js";
 import { tripBookingAmount } from "./tripBookingAmount.js";
 import { publicOriginForRequest } from "./publicOrigin.js";
 import {
+  cloudinaryUrlForUploadPath,
+  storageEnabled,
+  storeUploadedFile,
+} from "./storage.js";
+import {
   createBookingConfirmationHtml,
   createTripBookingAdminNotificationHtml,
   createPaymentConfirmationHtml,
@@ -419,6 +424,18 @@ app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({ origin: config.clientOrigin, credentials: true }));
 app.use(cookieParser());
 app.use(express.json());
+if (storageEnabled()) {
+  app.use("/uploads", (req, res, next) => {
+    const localPath = path.join(config.uploadDir, req.path.replace(/^\/+/, ""));
+    fs.access(localPath)
+      .then(() => next())
+      .catch(() => {
+        const cloudinaryUrl = cloudinaryUrlForUploadPath(req.path);
+        if (!cloudinaryUrl) return next();
+        res.redirect(302, cloudinaryUrl);
+      });
+  });
+}
 app.use("/uploads", express.static(config.uploadDir));
 app.use(express.static(path.resolve(process.cwd(), "dist")));
 app.use(createPublicRouter({ config, query, buildSitemapXml }));
@@ -1458,9 +1475,10 @@ async function saveStaticPageBoxes(
     }
     if (file) {
       const filename = safeFilename(file, `static-page-box-${boxId}`);
-      await fs.rename(
-        file.path,
-        path.join(config.staticPageBoxImageUploadDir, filename),
+      await storeUploadedFile(
+        file,
+        config.staticPageBoxImageUploadDir,
+        filename,
       );
       await query(
         "UPDATE alpenwild_static_page_box_image_tbl SET static_page_box_image=$1 WHERE static_page_box_image_id=$2",
@@ -1482,9 +1500,10 @@ async function saveStaticPageDescriptionBlocks(staticPageId, blocks, files) {
     let image = block.image;
     if (file) {
       image = safeFilename(file, `static-page-description-${staticPageId}`);
-      await fs.rename(
-        file.path,
-        path.join(config.staticPageDescriptionUploadDir, image),
+      await storeUploadedFile(
+        file,
+        config.staticPageDescriptionUploadDir,
+        image,
       );
     }
     await query(
@@ -1586,10 +1605,7 @@ async function addTripTypeBoxImages(tripTypeId, boxes, files) {
     const boxId = result.rows[0].id;
     if (!file) continue;
     const filename = safeFilename(file, `box-${boxId}`);
-    await fs.rename(
-      file.path,
-      path.join(config.tripTypeBoxImageUploadDir, filename),
-    );
+    await storeUploadedFile(file, config.tripTypeBoxImageUploadDir, filename);
     if (useLegacyTripTypes()) {
       await query(
         "UPDATE alpenwild_trip_type_box_image_tbl SET trip_type_box_image=$1 WHERE trip_type_box_image_id=$2",
@@ -1611,10 +1627,7 @@ async function saveTripTypeBoxImages(tripTypeId, boxes, files) {
     const file = uploadedFile(files, `box_image_${index}`);
     const filename = file ? safeFilename(file, `box-${box.id || "new"}`) : null;
     if (file) {
-      await fs.rename(
-        file.path,
-        path.join(config.tripTypeBoxImageUploadDir, filename),
-      );
+      await storeUploadedFile(file, config.tripTypeBoxImageUploadDir, filename);
     }
 
     if (box.id) {

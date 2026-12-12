@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
+import { storeUploadedFile } from "../storage.js";
 import { z } from "zod";
 
 const tripTypeBoxImageSchema = z.object({
@@ -95,8 +96,12 @@ export function createTripTypesRouter({
             trip_type_order AS display_order, trip_type_status AS status
            FROM alpenwild_trip_type_tbl`
         : "SELECT * FROM trip_types";
-      const result = await query(`${select} ORDER BY display_order ASC, id ASC`);
-      const boxes = await tripTypeBoxImagesFor(result.rows.map((row) => row.id));
+      const result = await query(
+        `${select} ORDER BY display_order ASC, id ASC`,
+      );
+      const boxes = await tripTypeBoxImagesFor(
+        result.rows.map((row) => row.id),
+      );
       res.json(
         result.rows.map((row) =>
           serializeTripType({ ...row, box_images: boxes.get(row.id) || [] }),
@@ -143,13 +148,15 @@ export function createTripTypesRouter({
       }
       const bannerFilename = safeFilename(bannerFile, "banner");
       const listingFilename = safeFilename(listingFile, "listing");
-      await fs.rename(
-        bannerFile.path,
-        path.join(config.tripTypeBannerUploadDir, bannerFilename),
+      await storeUploadedFile(
+        bannerFile,
+        config.tripTypeBannerUploadDir,
+        bannerFilename,
       );
-      await fs.rename(
-        listingFile.path,
-        path.join(config.tripTypeListingUploadDir, listingFilename),
+      await storeUploadedFile(
+        listingFile,
+        config.tripTypeListingUploadDir,
+        listingFilename,
       );
       const result = await query(
         `INSERT INTO alpenwild_trip_type_tbl
@@ -195,94 +202,93 @@ export function createTripTypesRouter({
     }
   });
 
-  router.patch(
-    "/api/trip-types/:id",
-    upload.any(),
-    async (req, res, next) => {
-      try {
-        const data = tripTypeSchema.parse(req.body);
-        const bannerFile = uploadedFile(req.files, "banner_image");
-        const listingFile = uploadedFile(req.files, "listing_image");
-        const boxImages = parseTripTypeBoxImages(req.body.box_images);
-        const current = useLegacyTripTypes()
-          ? await query(
-              `SELECT trip_type_banner AS banner_image,
+  router.patch("/api/trip-types/:id", upload.any(), async (req, res, next) => {
+    try {
+      const data = tripTypeSchema.parse(req.body);
+      const bannerFile = uploadedFile(req.files, "banner_image");
+      const listingFile = uploadedFile(req.files, "listing_image");
+      const boxImages = parseTripTypeBoxImages(req.body.box_images);
+      const current = useLegacyTripTypes()
+        ? await query(
+            `SELECT trip_type_banner AS banner_image,
                 trip_type_listing_image AS listing_image,
                 trip_type_order AS display_order
                FROM alpenwild_trip_type_tbl WHERE trip_type_id=$1`,
-              [req.params.id],
-            )
-          : await query(
-              "SELECT banner_image, listing_image, display_order FROM trip_types WHERE id=$1",
-              [req.params.id],
-            );
-        if (!current.rowCount)
-          return res.status(404).json({ message: "Trip type not found." });
-        if (
-          (!bannerFile && !current.rows[0].banner_image) ||
-          (!listingFile && !current.rows[0].listing_image)
-        )
-          return res
-            .status(400)
-            .json({ message: "Both trip type images are required." });
-        const duplicate = useLegacyTripTypes()
-          ? await query(
-              "SELECT trip_type_id FROM alpenwild_trip_type_tbl WHERE LOWER(trip_type_name) = LOWER($1) AND trip_type_id <> $2 LIMIT 1",
-              [data.name, req.params.id],
-            )
-          : await query(
-              "SELECT id FROM trip_types WHERE LOWER(name) = LOWER($1) AND id <> $2 LIMIT 1",
-              [data.name, req.params.id],
-            );
-        if (duplicate.rowCount)
-          return res.status(409).json({
-            message: "Sorry, name is already added. Please use another name.",
-          });
-        const oldOrder = Number(current.rows[0].display_order);
-        if (data.display_order < oldOrder) {
-          if (useLegacyTripTypes()) {
-            await query(
-              "UPDATE alpenwild_trip_type_tbl SET trip_type_order = trip_type_order + 1 WHERE trip_type_order >= $1 AND trip_type_order < $2",
-              [data.display_order, oldOrder],
-            );
-          } else {
-            await query(
-              "UPDATE trip_types SET display_order = display_order + 1 WHERE display_order >= $1 AND display_order < $2",
-              [data.display_order, oldOrder],
-            );
-          }
-        } else if (data.display_order > oldOrder) {
-          if (useLegacyTripTypes()) {
-            await query(
-              "UPDATE alpenwild_trip_type_tbl SET trip_type_order = trip_type_order - 1 WHERE trip_type_order > $1 AND trip_type_order <= $2",
-              [oldOrder, data.display_order],
-            );
-          } else {
-            await query(
-              "UPDATE trip_types SET display_order = display_order - 1 WHERE display_order > $1 AND display_order <= $2",
-              [oldOrder, data.display_order],
-            );
-          }
+            [req.params.id],
+          )
+        : await query(
+            "SELECT banner_image, listing_image, display_order FROM trip_types WHERE id=$1",
+            [req.params.id],
+          );
+      if (!current.rowCount)
+        return res.status(404).json({ message: "Trip type not found." });
+      if (
+        (!bannerFile && !current.rows[0].banner_image) ||
+        (!listingFile && !current.rows[0].listing_image)
+      )
+        return res
+          .status(400)
+          .json({ message: "Both trip type images are required." });
+      const duplicate = useLegacyTripTypes()
+        ? await query(
+            "SELECT trip_type_id FROM alpenwild_trip_type_tbl WHERE LOWER(trip_type_name) = LOWER($1) AND trip_type_id <> $2 LIMIT 1",
+            [data.name, req.params.id],
+          )
+        : await query(
+            "SELECT id FROM trip_types WHERE LOWER(name) = LOWER($1) AND id <> $2 LIMIT 1",
+            [data.name, req.params.id],
+          );
+      if (duplicate.rowCount)
+        return res.status(409).json({
+          message: "Sorry, name is already added. Please use another name.",
+        });
+      const oldOrder = Number(current.rows[0].display_order);
+      if (data.display_order < oldOrder) {
+        if (useLegacyTripTypes()) {
+          await query(
+            "UPDATE alpenwild_trip_type_tbl SET trip_type_order = trip_type_order + 1 WHERE trip_type_order >= $1 AND trip_type_order < $2",
+            [data.display_order, oldOrder],
+          );
+        } else {
+          await query(
+            "UPDATE trip_types SET display_order = display_order + 1 WHERE display_order >= $1 AND display_order < $2",
+            [data.display_order, oldOrder],
+          );
         }
-        const bannerFilename = bannerFile
-          ? safeFilename(bannerFile, "banner")
-          : null;
-        const listingFilename = listingFile
-          ? safeFilename(listingFile, "listing")
-          : null;
-        if (bannerFile)
-          await fs.rename(
-            bannerFile.path,
-            path.join(config.tripTypeBannerUploadDir, bannerFilename),
+      } else if (data.display_order > oldOrder) {
+        if (useLegacyTripTypes()) {
+          await query(
+            "UPDATE alpenwild_trip_type_tbl SET trip_type_order = trip_type_order - 1 WHERE trip_type_order > $1 AND trip_type_order <= $2",
+            [oldOrder, data.display_order],
           );
-        if (listingFile)
-          await fs.rename(
-            listingFile.path,
-            path.join(config.tripTypeListingUploadDir, listingFilename),
+        } else {
+          await query(
+            "UPDATE trip_types SET display_order = display_order - 1 WHERE display_order > $1 AND display_order <= $2",
+            [oldOrder, data.display_order],
           );
-        const result = useLegacyTripTypes()
-          ? await query(
-              `UPDATE alpenwild_trip_type_tbl SET trip_type_name=$1, trip_type_slug=$2,
+        }
+      }
+      const bannerFilename = bannerFile
+        ? safeFilename(bannerFile, "banner")
+        : null;
+      const listingFilename = listingFile
+        ? safeFilename(listingFile, "listing")
+        : null;
+      if (bannerFile)
+        await storeUploadedFile(
+          bannerFile,
+          config.tripTypeBannerUploadDir,
+          bannerFilename,
+        );
+      if (listingFile)
+        await storeUploadedFile(
+          listingFile,
+          config.tripTypeListingUploadDir,
+          listingFilename,
+        );
+      const result = useLegacyTripTypes()
+        ? await query(
+            `UPDATE alpenwild_trip_type_tbl SET trip_type_name=$1, trip_type_slug=$2,
                trip_type_menu_name=$3, trip_type_display_under=$4, trip_type_meta_title=$5,
                trip_type_meta_descriptions=$6, trip_type_meta_keywords=$7,
                trip_type_short_description=$8, trip_type_description=$9,
@@ -298,66 +304,65 @@ export function createTripTypesRouter({
                 trip_type_tooltip_text AS tooltip_text, trip_type_listing_image AS listing_image,
                 trip_type_banner_alt AS banner_alt, trip_type_listing_image_alt AS listing_image_alt,
                 trip_type_order AS display_order, trip_type_status AS status`,
-              [
-                data.name,
-                data.slug ||
-                  data.name
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-")
-                    .replace(/^-|-$/g, ""),
-                data.menu_name,
-                data.display_under,
-                data.meta_title,
-                data.meta_descriptions,
-                data.meta_keywords,
-                data.short_description,
-                data.description,
-                bannerFilename,
-                data.tooltip_text,
-                listingFilename,
-                data.banner_alt,
-                data.listing_image_alt,
-                data.display_order,
-                data.status,
-                req.params.id,
-              ],
-            )
-          : await query(
-              `UPDATE trip_types SET name=$1, slug=$2, menu_name=$3, display_under=$4,
+            [
+              data.name,
+              data.slug ||
+                data.name
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-|-$/g, ""),
+              data.menu_name,
+              data.display_under,
+              data.meta_title,
+              data.meta_descriptions,
+              data.meta_keywords,
+              data.short_description,
+              data.description,
+              bannerFilename,
+              data.tooltip_text,
+              listingFilename,
+              data.banner_alt,
+              data.listing_image_alt,
+              data.display_order,
+              data.status,
+              req.params.id,
+            ],
+          )
+        : await query(
+            `UPDATE trip_types SET name=$1, slug=$2, menu_name=$3, display_under=$4,
                meta_title=$5, meta_descriptions=$6, meta_keywords=$7, short_description=$8,
                description=$9, banner_image=COALESCE($10,banner_image), tooltip_text=$11,
                listing_image=COALESCE($12,listing_image), banner_alt=$13,
                listing_image_alt=$14, display_order=$15, status=$16, updated_at=NOW()
                WHERE id=$17 RETURNING *`,
-              [
-                data.name,
-                data.slug || slugify(data.name),
-                data.menu_name,
-                data.display_under,
-                data.meta_title,
-                data.meta_descriptions,
-                data.meta_keywords,
-                data.short_description,
-                data.description,
-                bannerFilename,
-                data.tooltip_text,
-                listingFilename,
-                data.banner_alt,
-                data.listing_image_alt,
-                data.display_order,
-                data.status,
-                req.params.id,
-              ],
-            );
-        if (!result.rowCount)
-          return res.status(404).json({ message: "Trip type not found." });
-        await saveTripTypeBoxImages(req.params.id, boxImages, req.files);
-        res.json(serializeTripType({ ...result.rows[0], box_images: boxImages }));
-      } catch (error) {
-        next(error);
-      }
-    },
-  );
+            [
+              data.name,
+              data.slug || slugify(data.name),
+              data.menu_name,
+              data.display_under,
+              data.meta_title,
+              data.meta_descriptions,
+              data.meta_keywords,
+              data.short_description,
+              data.description,
+              bannerFilename,
+              data.tooltip_text,
+              listingFilename,
+              data.banner_alt,
+              data.listing_image_alt,
+              data.display_order,
+              data.status,
+              req.params.id,
+            ],
+          );
+      if (!result.rowCount)
+        return res.status(404).json({ message: "Trip type not found." });
+      await saveTripTypeBoxImages(req.params.id, boxImages, req.files);
+      res.json(serializeTripType({ ...result.rows[0], box_images: boxImages }));
+    } catch (error) {
+      next(error);
+    }
+  });
 
   router.patch("/api/trip-types/:id/status", async (req, res, next) => {
     try {
