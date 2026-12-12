@@ -2,9 +2,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import express from "express";
 
-export function createHealthRouter() {
+export function createHealthRouter({ query }) {
   const router = express.Router();
-  router.get("/api/health", (_req, res) => res.json({ ok: true }));
+  router.get("/api/health", async (_req, res) => {
+    try {
+      await query("SELECT 1");
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Health check database query failed:", error);
+      res.status(503).json({ ok: false });
+    }
+  });
   return router;
 }
 

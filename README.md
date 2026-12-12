@@ -53,6 +53,8 @@ The backend includes standalone scripts intended to be run by the production hos
 
 Use the hosting provider's scheduler to set the intended frequency and timezone after verifying the old site's actual cron configuration. The payment reminder uses PostgreSQL `CURRENT_DATE`, so configure the database session timezone to match the legacy PHP site's timezone. Run both commands manually in preview mode first and retain scheduler logs. The old `crondeleteunwantedfile.php` is not migrated; configure static-file restrictions in the deployed web server instead.
 
+To keep a Supabase free project from being considered inactive, schedule an HTTP GET request to `https://YOUR-RENDER-SERVICE.onrender.com/api/health` with a service such as cron-job.org. This public health endpoint runs `SELECT 1` against PostgreSQL and returns HTTP 200 only when the database responds. A daily request should provide database activity; if also keeping Render's free web service awake is desired, schedule it more frequently than Render's current inactivity window. Render may take longer to answer while waking from sleep, so configure the cron service's request timeout accordingly. Supabase free-tier pause rules can change; confirm the project remains active in the Supabase dashboard.
+
 ## Cloudinary uploads
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to enable Cloudinary storage. New admin uploads are sent to Cloudinary and database filename fields remain unchanged. Existing local files continue to be served when present; missing local files are redirected to Cloudinary.

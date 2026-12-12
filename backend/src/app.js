@@ -2393,7 +2393,7 @@ async function ensureLegacyProductAttributeIdentity() {
   );
 }
 
-app.use(createHealthRouter());
+app.use(createHealthRouter({ query }));
 
 app.use(
   createAttributesRouter({
