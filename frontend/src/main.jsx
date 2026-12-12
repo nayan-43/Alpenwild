@@ -33,6 +33,7 @@ const UserRegistration = React.lazy(() => import("./pages/UserRegistration"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
 import { localAppLink } from "@/lib/assets";
 import PublicIntegrations from "@/components/public/PublicIntegrations";
+import PublicLoader from "@/components/public/PublicLoader";
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -110,7 +111,7 @@ createRoot(document.getElementById("root")).render(
     <ScrollToTop />
     <PublicLegacyStylesheet />
     <PublicRedirectionResolver />
-    <Suspense fallback={null}>
+    <Suspense fallback={<PublicLoader />}>
       <Routes>
         <Route path="/" element={<Site />} />
         <Route path="/administrator/*" element={<AdminApp />} />

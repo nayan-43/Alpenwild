@@ -315,69 +315,70 @@ async function authorizeNetRefund({ cardNumber, amount, transactionId }) {
     transactionId: result[6] || "",
   };
 }
+const MAX_ADMIN_UPLOAD_BYTES = 50 * 1024 * 1024;
 const upload = multer({
   dest: config.bannerUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const promotionUpload = multer({
   dest: config.promotionsUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const specialFeatureUpload = multer({
   dest: config.specialFeatureUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const tripTypeUpload = multer({
   dest: config.tripTypeUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const tripUpload = multer({
   dest: config.tripUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(p?jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const tripGalleryUpload = multer({
   dest: config.tripGalleryUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const tripLeaderUpload = multer({
   dest: config.tripLeaderUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const categoryUpload = multer({
   dest: config.categoryUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const staticPageUpload = multer({
   dest: config.staticPageUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const productUpload = multer({
   dest: config.productUploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
 const settingsUpload = multer({
   dest: config.uploadDir,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: MAX_ADMIN_UPLOAD_BYTES },
   fileFilter: (_req, file, callback) =>
     callback(null, /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)),
 });
@@ -3339,6 +3340,17 @@ function tripPaymentValidationMessage(issue) {
 }
 
 app.use((error, req, res, _next) => {
+  if (error.code === "IMAGE_OPTIMIZATION_FAILED") {
+    return res.status(413).json({ message: error.message });
+  }
+  if (
+    error instanceof multer.MulterError &&
+    error.code === "LIMIT_FILE_SIZE"
+  ) {
+    return res.status(413).json({
+      message: "Image is too large. Maximum source upload size is 50 MB.",
+    });
+  }
   if (error instanceof z.ZodError) {
     const issue = error.issues[0];
     if (

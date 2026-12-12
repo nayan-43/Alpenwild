@@ -1,7 +1,18 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
+import sharp from "sharp";
 import { config } from "./config.js";
+
+const optimizedImageMaxBytes = 9 * 1024 * 1024;
+const supportedImageFormats = new Set(["jpeg", "png", "webp", "gif"]);
+
+function imageOptimizationError(message) {
+  const error = new Error(message);
+  error.code = "IMAGE_OPTIMIZATION_FAILED";
+  return error;
+}
 
 const cloudinaryConfigured = Boolean(
   config.cloudinaryCloudName &&
@@ -22,7 +33,82 @@ function cloudinaryFolder(targetDirectory) {
   const relativeDirectory = path
     .relative(config.uploadDir, targetDirectory)
     .replaceAll(path.sep, "/");
-  return `alpenwild/${relativeDirectory || "root"}`;
+  return `alpenwild${relativeDirectory ? `/${relativeDirectory}` : ""}`;
+}
+
+export async function optimizeImageForUpload(
+  filePath,
+  maxBytes = optimizedImageMaxBytes,
+) {
+  const { size } = await fs.stat(filePath);
+  if (size <= maxBytes) return null;
+
+  let metadata;
+  try {
+    metadata = await sharp(filePath, { animated: true }).metadata();
+  } catch {
+    throw imageOptimizationError(
+      "This image could not be read. Please choose a valid image and try again.",
+    );
+  }
+  if (!supportedImageFormats.has(metadata.format) || !metadata.width) {
+    throw imageOptimizationError(
+      "This image format cannot be automatically resized. Please convert it to JPEG, PNG, WebP, or GIF and try again.",
+    );
+  }
+
+  const outputPath = path.join(
+    path.dirname(filePath),
+    `.optimized-${randomUUID()}.${metadata.format === "jpeg" ? "jpg" : metadata.format}`,
+  );
+  const originalWidth = metadata.width;
+  const originalHeight = metadata.height || metadata.width;
+  let scale = Math.min(1, Math.sqrt(maxBytes / size) * 0.94);
+  let optimized = false;
+
+  try {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const width = Math.max(1, Math.floor(originalWidth * scale));
+      const height = Math.max(1, Math.floor(originalHeight * scale));
+      let pipeline = sharp(filePath, { animated: true }).resize({
+        width,
+        height,
+        fit: "inside",
+        withoutEnlargement: true,
+      });
+
+      if (metadata.format === "jpeg") {
+        pipeline = pipeline.jpeg({
+          quality: Math.max(48, 84 - attempt * 5),
+          mozjpeg: true,
+        });
+      } else if (metadata.format === "png") {
+        pipeline = pipeline.png({ compressionLevel: 9, adaptiveFiltering: true });
+      } else if (metadata.format === "webp") {
+        pipeline = pipeline.webp({
+          quality: Math.max(48, 84 - attempt * 5),
+          effort: 6,
+        });
+      } else {
+        pipeline = pipeline.gif({ effort: 10 });
+      }
+
+      await pipeline.toFile(outputPath);
+      const output = await fs.stat(outputPath);
+      if (output.size <= maxBytes) {
+        optimized = true;
+        return outputPath;
+      }
+
+      scale *= 0.82;
+    }
+
+    throw imageOptimizationError(
+      "This image could not be reduced below 9 MB. Please resize or convert it and try again.",
+    );
+  } finally {
+    if (!optimized) await fs.rm(outputPath, { force: true });
+  }
 }
 
 export function storageEnabled() {
@@ -30,15 +116,25 @@ export function storageEnabled() {
 }
 
 export async function storeUploadedFile(file, targetDirectory, filename) {
-  if (!cloudinaryConfigured) {
-    await fs.rename(file.path, path.join(targetDirectory, filename));
-    return;
-  }
-
+  let optimizedPath;
   try {
-    await cloudinary.uploader.upload(file.path, {
-      folder: cloudinaryFolder(targetDirectory),
-      public_id: path.basename(filename, path.extname(filename)),
+    optimizedPath = await optimizeImageForUpload(file.path);
+    const uploadPath = optimizedPath || file.path;
+    if (!cloudinaryConfigured) {
+      await fs.rename(uploadPath, path.join(targetDirectory, filename));
+      return;
+    }
+
+    const relativePath = path
+      .relative(config.uploadDir, path.join(targetDirectory, filename))
+      .replaceAll(path.sep, "/");
+    const extension = path.posix.extname(relativePath);
+    const publicIdPath = extension
+      ? relativePath.slice(0, -extension.length)
+      : relativePath;
+    await cloudinary.uploader.upload(uploadPath, {
+      asset_folder: cloudinaryFolder(targetDirectory),
+      public_id: `alpenwild/${publicIdPath}`,
       resource_type: "image",
       overwrite: false,
       unique_filename: false,
@@ -46,6 +142,7 @@ export async function storeUploadedFile(file, targetDirectory, filename) {
     });
   } finally {
     await fs.rm(file.path, { force: true });
+    if (optimizedPath) await fs.rm(optimizedPath, { force: true });
   }
 }
 

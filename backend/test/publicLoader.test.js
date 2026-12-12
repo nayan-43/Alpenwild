@@ -44,6 +44,10 @@ test("public pages show the shared uploads loader while initial data loads", asy
     ),
     "utf8",
   );
+  const app = await readFile(
+    new URL("../../frontend/src/main.jsx", import.meta.url),
+    "utf8",
+  );
   const header = await readFile(
     new URL(
       "../../frontend/src/components/public/PublicHeader.jsx",
@@ -57,6 +61,8 @@ test("public pages show the shared uploads loader while initial data loads", asy
   );
   assert.match(loader, /src="\/uploads\/bx_loader\.gif"/);
   assert.match(loader, /role="status"/);
+  assert.match(app, /import PublicLoader from "@\/components\/public\/PublicLoader"/);
+  assert.match(app, /<Suspense fallback={<PublicLoader \/>}>/);
   assert.match(
     header,
     /navigationState\.status === "loading" && <PublicLoader \/>/,

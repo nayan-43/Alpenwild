@@ -59,6 +59,7 @@ function uploadDetails(filePath) {
 
   const extension = path.posix.extname(relativePath).toLowerCase();
   const image = imageExtensions.has(extension);
+  const assetFolder = path.posix.dirname(relativePath);
 
   const publicId = image
     ? `alpenwild/${relativePath.slice(0, -extension.length)}`
@@ -66,6 +67,7 @@ function uploadDetails(filePath) {
 
   return {
     publicId,
+    assetFolder: `alpenwild${assetFolder === "." ? "" : `/${assetFolder}`}`,
     resourceType: image ? "image" : "raw",
     relativePath,
   };
@@ -118,6 +120,7 @@ async function upload(filePath) {
   try {
     await cloudinary.uploader.upload(filePath, {
       public_id: details.publicId,
+      asset_folder: details.assetFolder,
       resource_type: details.resourceType,
       overwrite: false,
       unique_filename: false,

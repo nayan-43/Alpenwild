@@ -59,10 +59,14 @@ To keep a Supabase free project from being considered inactive, schedule an HTTP
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to enable Cloudinary storage. New admin uploads are sent to Cloudinary and database filename fields remain unchanged. Existing local files continue to be served when present; missing local files are redirected to Cloudinary.
 
+Admin image uploads accept source files up to 50 MB. Images larger than 9 MB are resized/re-encoded to at most 9 MB before storage or Cloudinary upload, without modifying the browser-uploaded temporary source in place. If an image cannot be optimized to that size, the upload returns a validation error; keep a copy of the original.
+
 Migrate the existing upload folder with:
 
 ```bash
 npm run storage:migrate-cloudinary
 ```
 
-The migration preserves the existing folder structure under `alpenwild/`, skips `.thumbnail-cache`, and can be rerun safely without overwriting existing Cloudinary assets. It uploads directly rather than making an Admin API lookup for every file, avoiding Cloudinary's 500-operation Admin API rate limit; existing assets are reported as skipped. Use `UPLOAD_CONCURRENCY=4` to adjust upload concurrency. To diagnose a migration failure before retrying the full folder, set `UPLOAD_MIGRATION_LIMIT=1` to process only the first file. The migration may take several hours for the full 6.5 GB folder. Do not delete the local upload folder until representative images, PDFs, and admin uploads have been verified on the deployed site.
+The migration preserves the original folder structure under Cloudinary's `alpenwild/` Media Library folder, skips `.thumbnail-cache`, and can be rerun safely without overwriting existing Cloudinary assets. Public IDs stay under `alpenwild/` so existing delivery URLs continue working. It uploads directly rather than making an Admin API lookup for every file, avoiding Cloudinary's 500-operation Admin API rate limit; existing assets are reported as skipped. Use `UPLOAD_CONCURRENCY=4` to adjust upload concurrency. To diagnose a migration failure before retrying the full folder, set `UPLOAD_MIGRATION_LIMIT=1` to process only the first file. The migration may take several hours for the full 6.5 GB folder.
+
+Assets migrated before the folder-structure update can be reorganized without changing their public IDs. First preview the moves with `npm run storage:organize-cloudinary`; after reviewing the count, apply them with `npm run storage:organize-cloudinary -- --apply`. The organizer updates one asset at a time with an 8-second default interval to stay below the documented 500 Admin API operations per hour; for thousands of assets this can take many hours and can be safely resumed by rerunning it. Keep the local uploads backup and verify deployed image/document URLs before deleting it.

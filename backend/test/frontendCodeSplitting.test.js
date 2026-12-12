@@ -12,7 +12,7 @@ test("public routes and admin screens are loaded on demand", async () => {
     "utf8",
   );
 
-  assert.match(main, /<Suspense fallback=\{null\}>/);
+  assert.match(main, /<Suspense fallback={<PublicLoader \/>}>/);
   assert.match(
     main,
     /React\.lazy\(\(\) => import\("\.\/pages\/admin\/AdminApp"\)\)/,
