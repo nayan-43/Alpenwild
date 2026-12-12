@@ -38,19 +38,23 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-let planned = 0;
 let updated = 0;
 let skipped = 0;
 let lastRequestAt = 0;
 
-async function updateFolder(resource) {
+function needsFolderUpdate(resource) {
   const assetFolder = targetFolder(resource.public_id);
   if (resource.asset_folder === assetFolder) {
     skipped += 1;
-    return;
+    return false;
   }
 
-  planned += 1;
+  return true;
+}
+
+async function updateFolder(resource) {
+  const assetFolder = targetFolder(resource.public_id);
+
   if (!applyChanges) return;
 
   const waitFor = intervalMs - (Date.now() - lastRequestAt);
@@ -69,6 +73,8 @@ async function updateFolder(resource) {
   }
 }
 
+const resourcesToMove = [];
+
 for (const resourceType of ["image", "raw"]) {
   let nextCursor;
   do {
@@ -81,11 +87,17 @@ for (const resourceType of ["image", "raw"]) {
     });
 
     for (const resource of response.resources || []) {
-      await updateFolder(resource);
+      if (needsFolderUpdate(resource)) resourcesToMove.push(resource);
     }
 
     nextCursor = response.next_cursor;
   } while (nextCursor);
+}
+
+const planned = resourcesToMove.length;
+
+for (const resource of resourcesToMove) {
+  await updateFolder(resource);
 }
 
 console.log(

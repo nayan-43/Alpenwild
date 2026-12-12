@@ -54,6 +54,14 @@ test("Cloudinary assets use nested alpenwild folders and preserve public IDs", a
   assert.match(migration, /assetFolder: `alpenwild/);
   assert.match(organizer, /return `alpenwild/);
   assert.match(organizer, /asset_folder: assetFolder/);
+  assert.match(
+    organizer,
+    /const resourcesToMove = \[\];[\s\S]*const planned = resourcesToMove\.length/,
+  );
+  assert.match(
+    organizer,
+    /Moved \$\{updated\} assets; \$\{planned - updated\} remaining/,
+  );
   assert.match(organizer, /process\.argv\.includes\("--apply"\)/);
   assert.match(organizer, /CLOUDINARY_ADMIN_INTERVAL_MS \|\| 8000/);
 });
