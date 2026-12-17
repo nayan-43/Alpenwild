@@ -427,11 +427,19 @@ app.use(cookieParser());
 app.use(express.json());
 if (storageEnabled()) {
   app.use("/uploads", (req, res, next) => {
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(req.path);
+    } catch (error) {
+      next(error);
+      return;
+    }
+
     const localPath = path.join(config.uploadDir, req.path.replace(/^\/+/, ""));
     fs.access(localPath)
       .then(() => next())
       .catch(() => {
-        const cloudinaryUrl = cloudinaryUrlForUploadPath(req.path);
+        const cloudinaryUrl = cloudinaryUrlForUploadPath(decodedPath);
         if (!cloudinaryUrl) return next();
         res.redirect(302, cloudinaryUrl);
       });
@@ -3343,10 +3351,7 @@ app.use((error, req, res, _next) => {
   if (error.code === "IMAGE_OPTIMIZATION_FAILED") {
     return res.status(413).json({ message: error.message });
   }
-  if (
-    error instanceof multer.MulterError &&
-    error.code === "LIMIT_FILE_SIZE"
-  ) {
+  if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
     return res.status(413).json({
       message: "Image is too large. Maximum source upload size is 50 MB.",
     });

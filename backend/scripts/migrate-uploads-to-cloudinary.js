@@ -1,8 +1,12 @@
-
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { v2 as cloudinary } from "cloudinary";
 import { config } from "../src/config.js";
+import {
+  cloudinaryPublicIdForUploadPath,
+  optimizeImageForUpload,
+} from "../src/storage.js";
 
 const imageExtensions = new Set([
   ".avif",
@@ -34,6 +38,8 @@ cloudinary.config({
   secure: true,
 });
 
+let excludedFiles = 0;
+
 async function filesIn(directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true });
   const files = [];
@@ -44,8 +50,12 @@ async function filesIn(directory) {
     if (entry.isDirectory()) {
       if (entry.name === ".thumbnail-cache") continue;
       files.push(...(await filesIn(fullPath)));
-    } else if (entry.isFile() && entry.name !== ".gitkeep") {
-      files.push(fullPath);
+    } else if (entry.isFile()) {
+      if ([".gitkeep", ".htaccess"].includes(entry.name.toLowerCase())) {
+        excludedFiles += 1;
+      } else {
+        files.push(fullPath);
+      }
     }
   }
 
@@ -60,15 +70,14 @@ function uploadDetails(filePath) {
   const extension = path.posix.extname(relativePath).toLowerCase();
   const image = imageExtensions.has(extension);
   const assetFolder = path.posix.dirname(relativePath);
+  const resourceType = image ? "image" : "raw";
 
-  const publicId = image
-    ? `alpenwild/${relativePath.slice(0, -extension.length)}`
-    : `alpenwild/${relativePath}`;
+  const publicId = cloudinaryPublicIdForUploadPath(relativePath, resourceType);
 
   return {
     publicId,
     assetFolder: `alpenwild${assetFolder === "." ? "" : `/${assetFolder}`}`,
-    resourceType: image ? "image" : "raw",
+    resourceType,
     relativePath,
   };
 }
@@ -114,23 +123,84 @@ function isAlreadyUploaded(error) {
   );
 }
 
+function isTransientUploadError(error) {
+  const code = error?.code ?? error?.error?.code ?? error?.cause?.code;
+  const httpCode =
+    error?.http_code ??
+    error?.error?.http_code ??
+    error?.response?.status ??
+    error?.statusCode;
+
+  return (
+    ["ECONNRESET", "ETIMEDOUT", "ECONNABORTED", "EPIPE", "EAI_AGAIN"].includes(
+      code,
+    ) || [408, 425, 429, 499, 500, 502, 503, 504].includes(httpCode)
+  );
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function uploadFileStream(filePath, options) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        ...options,
+        filename: path.basename(filePath).replace(/[^a-zA-Z0-9._-]/g, "_"),
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve(result);
+      },
+    );
+    const source = createReadStream(filePath);
+    source.once("error", (error) => {
+      stream.destroy();
+      reject(error);
+    });
+    source.pipe(stream);
+  });
+}
+
 async function upload(filePath) {
   const details = uploadDetails(filePath);
+  let optimizedPath;
 
   try {
-    await cloudinary.uploader.upload(filePath, {
-      public_id: details.publicId,
-      asset_folder: details.assetFolder,
-      resource_type: details.resourceType,
-      overwrite: false,
-      unique_filename: false,
-      use_filename: false,
-    });
+    if (details.resourceType === "image") {
+      optimizedPath = await optimizeImageForUpload(filePath);
+    }
 
-    return true;
-  } catch (error) {
-    if (isAlreadyUploaded(error)) return false;
-    throw error;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const result = await uploadFileStream(optimizedPath || filePath, {
+          public_id: details.publicId,
+          asset_folder: details.assetFolder,
+          resource_type: details.resourceType,
+          overwrite: false,
+          unique_filename: false,
+          use_filename: false,
+        });
+
+        return result.existing !== true;
+      } catch (error) {
+        if (isAlreadyUploaded(error)) return false;
+        if (!isTransientUploadError(error) || attempt >= 3) throw error;
+
+        const delayMs = 2000 * 2 ** attempt;
+        console.warn(
+          `Transient upload error for ${filePath}: ${describeError(error)}. Retrying in ${delayMs / 1000}s (${attempt + 1}/3).`,
+        );
+        await wait(delayMs);
+      }
+    }
+  } finally {
+    if (optimizedPath) await fs.rm(optimizedPath, { force: true });
   }
 }
 
@@ -157,10 +227,7 @@ if (requestedLimit) {
 }
 
 // Upload concurrency
-const concurrency = Math.max(
-  1,
-  Number(process.env.UPLOAD_CONCURRENCY || 4),
-);
+const concurrency = Math.max(1, Number(process.env.UPLOAD_CONCURRENCY || 4));
 
 // Counters
 let completed = 0;
@@ -185,9 +252,7 @@ async function worker() {
     } catch (error) {
       failed += 1;
 
-      console.error(
-        `Failed: ${files[current]} — ${describeError(error)}`,
-      );
+      console.error(`Failed: ${files[current]} — ${describeError(error)}`);
     }
 
     completed += 1;
@@ -202,15 +267,13 @@ async function worker() {
 
 // Start migration
 await Promise.all(
-  Array.from(
-    { length: Math.min(concurrency, files.length) },
-    worker,
-  ),
+  Array.from({ length: Math.min(concurrency, files.length) }, worker),
 );
 
 // Final summary
 console.log("\n========== Migration Summary ==========");
 console.log(`Total files found: ${allFiles.length}`);
+console.log(`Non-media files excluded: ${excludedFiles}`);
 console.log(`Files processed: ${completed}`);
 console.log(`Successfully uploaded: ${uploaded}`);
 console.log(`Already present (skipped): ${skipped}`);

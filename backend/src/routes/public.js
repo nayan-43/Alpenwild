@@ -84,7 +84,7 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
         realSourcePath = await fs.realpath(sourcePath);
       } catch (error) {
         if (error.code !== "ENOENT" || !storageEnabled()) throw error;
-        const cloudinaryUrl = cloudinaryUrlForUploadPath(sourceUrl);
+        const cloudinaryUrl = cloudinaryUrlForUploadPath(decodedSource);
         if (!cloudinaryUrl) throw error;
         const cloudinaryResponse = await fetch(cloudinaryUrl);
         if (!cloudinaryResponse.ok) throw error;

@@ -1,12 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 import sharp from "sharp";
 import { config } from "./config.js";
 
 const optimizedImageMaxBytes = 9 * 1024 * 1024;
-const supportedImageFormats = new Set(["jpeg", "png", "webp", "gif"]);
+const supportedImageFormats = new Set(["jpeg", "png", "webp", "gif", "tiff"]);
 
 function imageOptimizationError(message) {
   const error = new Error(message);
@@ -36,6 +36,32 @@ function cloudinaryFolder(targetDirectory) {
   return `alpenwild${relativeDirectory ? `/${relativeDirectory}` : ""}`;
 }
 
+export function cloudinaryPublicIdForUploadPath(relativePath, resourceType) {
+  const normalized = String(relativePath || "")
+    .replaceAll("\\", "/")
+    .replace(/^\/+/, "")
+    .replace(/^uploads\//i, "");
+  const extension = path.posix.extname(normalized);
+  const idPath =
+    resourceType === "image" && extension
+      ? normalized.slice(0, -extension.length)
+      : normalized;
+  const safePath = idPath
+    .split("/")
+    .map((segment) => {
+      if (!/[?&#\\%<>+]/.test(segment)) return segment;
+      const safeSegment = segment.replace(/[?&#\\%<>+]/g, "_");
+      const suffix = createHash("sha256")
+        .update(segment)
+        .digest("hex")
+        .slice(0, 12);
+      return `${safeSegment}--${suffix}`;
+    })
+    .join("/");
+
+  return `alpenwild/${safePath}`;
+}
+
 export async function optimizeImageForUpload(
   filePath,
   maxBytes = optimizedImageMaxBytes,
@@ -53,23 +79,27 @@ export async function optimizeImageForUpload(
   }
   if (!supportedImageFormats.has(metadata.format) || !metadata.width) {
     throw imageOptimizationError(
-      "This image format cannot be automatically resized. Please convert it to JPEG, PNG, WebP, or GIF and try again.",
+      "This image format cannot be automatically resized. Please convert it to JPEG, PNG, WebP, TIFF, or GIF and try again.",
     );
   }
 
+  const outputExtension =
+    metadata.format === "jpeg"
+      ? "jpg"
+      : metadata.format === "tiff"
+        ? "tif"
+        : metadata.format;
   const outputPath = path.join(
     path.dirname(filePath),
-    `.optimized-${randomUUID()}.${metadata.format === "jpeg" ? "jpg" : metadata.format}`,
+    `.optimized-${randomUUID()}.${outputExtension}`,
   );
   const originalWidth = metadata.width;
   const originalHeight = metadata.height || metadata.width;
-  let scale = Math.min(1, Math.sqrt(maxBytes / size) * 0.94);
+  let scale = 1;
   let optimized = false;
 
   try {
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      const width = Math.max(1, Math.floor(originalWidth * scale));
-      const height = Math.max(1, Math.floor(originalHeight * scale));
+    async function encode(width, height, quality) {
       let pipeline = sharp(filePath, { animated: true }).resize({
         width,
         height,
@@ -78,29 +108,45 @@ export async function optimizeImageForUpload(
       });
 
       if (metadata.format === "jpeg") {
-        pipeline = pipeline.jpeg({
-          quality: Math.max(48, 84 - attempt * 5),
-          mozjpeg: true,
-        });
+        pipeline = pipeline.jpeg({ quality, mozjpeg: true });
       } else if (metadata.format === "png") {
-        pipeline = pipeline.png({ compressionLevel: 9, adaptiveFiltering: true });
-      } else if (metadata.format === "webp") {
-        pipeline = pipeline.webp({
-          quality: Math.max(48, 84 - attempt * 5),
-          effort: 6,
+        pipeline = pipeline.png({
+          compressionLevel: 9,
+          adaptiveFiltering: true,
         });
+      } else if (metadata.format === "webp") {
+        pipeline = pipeline.webp({ quality, effort: 6 });
+      } else if (metadata.format === "tiff") {
+        pipeline = pipeline.tiff({ quality, compression: "jpeg" });
       } else {
         pipeline = pipeline.gif({ effort: 10 });
       }
 
       await pipeline.toFile(outputPath);
-      const output = await fs.stat(outputPath);
-      if (output.size <= maxBytes) {
+      return (await fs.stat(outputPath)).size;
+    }
+
+    for (let resizeAttempt = 0; resizeAttempt < 20; resizeAttempt += 1) {
+      const width = Math.max(1, Math.floor(originalWidth * scale));
+      const height = Math.max(1, Math.floor(originalHeight * scale));
+
+      if (
+        metadata.format === "jpeg" ||
+        metadata.format === "webp" ||
+        metadata.format === "tiff"
+      ) {
+        for (let quality = 100; quality >= 50; quality -= 5) {
+          if ((await encode(width, height, quality)) <= maxBytes) {
+            optimized = true;
+            return outputPath;
+          }
+        }
+      } else if ((await encode(width, height)) <= maxBytes) {
         optimized = true;
         return outputPath;
       }
 
-      scale *= 0.82;
+      scale *= 0.9;
     }
 
     throw imageOptimizationError(
@@ -128,13 +174,9 @@ export async function storeUploadedFile(file, targetDirectory, filename) {
     const relativePath = path
       .relative(config.uploadDir, path.join(targetDirectory, filename))
       .replaceAll(path.sep, "/");
-    const extension = path.posix.extname(relativePath);
-    const publicIdPath = extension
-      ? relativePath.slice(0, -extension.length)
-      : relativePath;
     await cloudinary.uploader.upload(uploadPath, {
       asset_folder: cloudinaryFolder(targetDirectory),
-      public_id: `alpenwild/${publicIdPath}`,
+      public_id: cloudinaryPublicIdForUploadPath(relativePath, "image"),
       resource_type: "image",
       overwrite: false,
       unique_filename: false,
@@ -159,10 +201,13 @@ export async function deleteStoredFile(relativePath) {
     ".webp",
     ".avif",
     ".heic",
+    ".tif",
+    ".tiff",
   ].includes(extension);
-  const publicId = imageExtension
-    ? `alpenwild/${normalized.slice(0, -extension.length).replaceAll("\\", "/")}`
-    : `alpenwild/${normalized.replaceAll("\\", "/")}`;
+  const publicId = cloudinaryPublicIdForUploadPath(
+    normalized,
+    imageExtension ? "image" : "raw",
+  );
   await cloudinary.uploader.destroy(publicId, {
     resource_type: imageExtension ? "image" : "raw",
   });
@@ -183,10 +228,13 @@ export function cloudinaryUrlForUploadPath(uploadPath) {
     ".webp",
     ".avif",
     ".heic",
+    ".tif",
+    ".tiff",
   ].includes(extension.toLowerCase());
-  const publicId = imageExtension
-    ? `alpenwild/${normalized.slice(0, -extension.length)}`
-    : `alpenwild/${normalized}`;
+  const publicId = cloudinaryPublicIdForUploadPath(
+    normalized,
+    imageExtension ? "image" : "raw",
+  );
   return cloudinary.url(publicId, {
     secure: true,
     resource_type: imageExtension ? "image" : "raw",
