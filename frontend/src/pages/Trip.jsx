@@ -1281,10 +1281,21 @@ export default function Trip() {
             style={{
               display: "block",
               opacity: galleryClosing || galleryOpening ? 0 : 1,
-              transform: `translate(-50%, -50%) scale(${
-                galleryClosing || galleryOpening ? 0.75 : 1
-              })`,
-              transition: "opacity 250ms ease, transform 250ms ease",
+              ...(lightboxItems[galleryIndex].video_url
+                ? {}
+                : {
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    width: "max-content",
+                    height: "max-content",
+                    margin: "auto",
+                  }),
+              transform: lightboxItems[galleryIndex].video_url
+                ? "translate(-50%, -50%)"
+                : "none",
+              transition: "opacity 250ms ease",
             }}
             onClick={(event) => event.stopPropagation()}
           >

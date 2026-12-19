@@ -2896,8 +2896,8 @@ small {
   display: block;
   width: auto;
   height: auto;
-  max-width: min(800px, 75vw);
-  max-height: min(500px, 75vh);
+  max-width: min(800px, calc(100vw - 40px));
+  max-height: min(500px, calc(100vh - 120px));
   object-fit: contain;
 }
 
@@ -3424,7 +3424,7 @@ small {
   color: #a94442;
 }
 
-.recaptcha-error{
+.recaptcha-error {
   color: #a94442 !important;
   text-align: left;
   margin-top: -2rem !important;

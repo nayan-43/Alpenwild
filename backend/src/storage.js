@@ -244,7 +244,7 @@ export function cloudinaryUrlForUploadPath(uploadPath) {
 
 export function cloudinaryThumbnailUrlForUploadPath(
   uploadPath,
-  { width, height, zoomCrop, quality = 90 },
+  { width, height, zoomCrop, quality = 93 },
 ) {
   if (!cloudinaryConfigured) return "";
   const normalized = String(uploadPath || "")
