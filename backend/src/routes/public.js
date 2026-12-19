@@ -89,7 +89,7 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
         if (error.code !== "ENOENT" || !storageEnabled()) throw error;
         const cloudinaryUrl = cloudinaryThumbnailUrlForUploadPath(
           decodedSource,
-          { width, height, zoomCrop },
+          { width, height, zoomCrop, quality },
         );
         if (!cloudinaryUrl) throw error;
         res.set("Cache-Control", "no-store");

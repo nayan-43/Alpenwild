@@ -17,7 +17,7 @@ test("Cloudinary thumbnails use CDN resizing and automatic image optimization", 
 
   assert.match(url, /^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\//);
   assert.match(url, /c_fill,g_center,h_448,w_1170/);
-  assert.match(url, /f_auto,q_auto:good/);
+  assert.match(url, /f_auto,q_90/);
   assert.match(url, /alpenwild\/trip\/banner\/example(?:\?|$)/);
   assert.doesNotMatch(url, /\.auto(?:\?|$)/);
 });
@@ -30,6 +30,17 @@ test("Cloudinary thumbnail preserves contain mode with a white background", () =
   });
 
   assert.match(url, /b_rgb:ffffff,c_pad/);
+});
+
+test("Cloudinary thumbnail honors the requested image quality", () => {
+  const url = cloudinaryThumbnailUrlForUploadPath("trip/banner/example.jpg", {
+    width: 800,
+    height: 400,
+    zoomCrop: 1,
+    quality: 75,
+  });
+
+  assert.match(url, /q_75/);
 });
 
 test("Cloudinary thumbnail rejects unsupported asset types", () => {
