@@ -7,10 +7,10 @@ export function createHealthRouter({ query }) {
   router.get("/api/health", async (_req, res) => {
     try {
       await query("SELECT 1");
-      res.json({ ok: true });
+      res.status(200).end();
     } catch (error) {
       console.error("Health check database query failed:", error);
-      res.status(503).json({ ok: false });
+      res.status(503).end();
     }
   });
   return router;

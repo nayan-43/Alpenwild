@@ -37,8 +37,8 @@ test("health and frontend fallback routes retain their app registration order", 
   assert.ok(fallbackIndex > errorHandlerIndex);
   assert.match(routes, /router\.get\("\/api\/health"/);
   assert.match(routes, /await query\("SELECT 1"\)/);
-  assert.match(routes, /res\.json\(\{ ok: true \}\)/);
-  assert.match(routes, /res\.status\(503\)\.json\(\{ ok: false \}\)/);
+  assert.match(routes, /res\.status\(200\)\.end\(\)/);
+  assert.match(routes, /res\.status\(503\)\.end\(\)/);
   assert.match(routes, /router\.get\("\/\{\*splat\}"/);
   assert.match(
     routes,
@@ -55,7 +55,7 @@ test("health endpoint queries PostgreSQL and reports unavailable database", asyn
     return { rows: [] };
   });
   assert.equal(healthyResponse.status, 200);
-  assert.deepEqual(await healthyResponse.json(), { ok: true });
+  assert.equal(await healthyResponse.text(), "");
   assert.equal(executedSql, "SELECT 1");
 
   const originalConsoleError = console.error;
@@ -65,7 +65,7 @@ test("health endpoint queries PostgreSQL and reports unavailable database", asyn
       throw new Error("database unavailable");
     });
     assert.equal(unavailableResponse.status, 503);
-    assert.deepEqual(await unavailableResponse.json(), { ok: false });
+    assert.equal(await unavailableResponse.text(), "");
   } finally {
     console.error = originalConsoleError;
   }
