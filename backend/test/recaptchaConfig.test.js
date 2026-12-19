@@ -1,5 +1,25 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
+
+test("Content Security Policy permits the Google reCAPTCHA widget", async () => {
+  const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
+
+  assert.match(
+    app,
+    /"script-src": \[[\s\S]*?https:\/\/www\.google\.com\/recaptcha\//,
+  );
+  assert.match(app, /https:\/\/www\.gstatic\.com\/recaptcha\//);
+  assert.match(
+    app,
+    /"frame-src": \[[\s\S]*?https:\/\/www\.google\.com\/recaptcha\//,
+  );
+  assert.match(app, /https:\/\/recaptcha\.google\.com\/recaptcha\//);
+  assert.match(
+    app,
+    /"connect-src": \["'self'", "https:\/\/www\.google\.com\/recaptcha\/"\]/,
+  );
+});
 
 test("reCAPTCHA can be disabled through VITE_ENABLE_RECAPTCHA", async () => {
   const originalSetting = process.env.VITE_ENABLE_RECAPTCHA;

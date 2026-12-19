@@ -421,7 +421,26 @@ if (
 }
 const { categorySelect, serializeCategory, categoryBoxImagesFor } =
   createCategoryDataHelpers({ query, config });
-app.use(helmet({ crossOriginResourcePolicy: false }));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        "script-src": [
+          "'self'",
+          "https://www.google.com/recaptcha/",
+          "https://www.gstatic.com/recaptcha/",
+        ],
+        "frame-src": [
+          "'self'",
+          "https://www.google.com/recaptcha/",
+          "https://recaptcha.google.com/recaptcha/",
+        ],
+        "connect-src": ["'self'", "https://www.google.com/recaptcha/"],
+      },
+    },
+  }),
+);
 app.use(cors({ origin: config.clientOrigin, credentials: true }));
 app.use(cookieParser());
 app.use(express.json());
