@@ -436,6 +436,8 @@ app.use(
           "'self'",
           "https://www.google.com/recaptcha/",
           "https://recaptcha.google.com/recaptcha/",
+          "https://www.youtube.com",
+          "https://www.youtube-nocookie.com",
         ],
         "connect-src": ["'self'", "https://www.google.com/recaptcha/"],
       },

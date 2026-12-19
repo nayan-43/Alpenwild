@@ -32,6 +32,16 @@ test("trip listing thumbnail routes preserve public access and output variants",
   assert.match(routes, /resize\(270, 183/);
   assert.match(routes, /trip-type-listing/);
   assert.match(routes, /trip-listing/);
+  assert.match(routes, /cloudinaryThumbnailUrlForUploadPath/);
+  assert.match(
+    routes,
+    /redirectToCloudinaryThumbnail\(res, sourcePath, 270, 183\)/,
+  );
+  assert.match(
+    routes,
+    /redirectToCloudinaryThumbnail\(res, sourcePath, 370, 183\)/,
+  );
+  assert.match(routes, /Cache-Control", "no-store"/);
   assert.match(routes, /If-None-Match/);
   assert.match(routes, /Invalid trip style image/);
   assert.match(routes, /Invalid trip listing image/);

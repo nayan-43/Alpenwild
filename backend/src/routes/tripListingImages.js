@@ -3,11 +3,22 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { Router } from "express";
 import sharp from "sharp";
+import { cloudinaryThumbnailUrlForUploadPath } from "../storage.js";
 
 export function createTripListingImagesRouter({ config }) {
   const router = Router();
   const tripTypeThumbnailJobs = new Map();
   const tripThumbnailJobs = new Map();
+
+  function redirectToCloudinaryThumbnail(res, sourcePath, width, height) {
+    const cloudinaryUrl = cloudinaryThumbnailUrlForUploadPath(
+      path.relative(config.uploadDir, sourcePath),
+      { width, height, zoomCrop: 1 },
+    );
+    if (!cloudinaryUrl) return false;
+    res.set("Cache-Control", "no-store").redirect(302, cloudinaryUrl);
+    return true;
+  }
 
   router.get(
     "/api/trip-type-images/listing/:filename",
@@ -27,10 +38,13 @@ export function createTripListingImagesRouter({ config }) {
         try {
           sourceStats = await fs.stat(sourcePath);
         } catch (error) {
-          if (error.code === "ENOENT")
+          if (error.code === "ENOENT") {
+            if (redirectToCloudinaryThumbnail(res, sourcePath, 370, 183))
+              return;
             return res
               .status(404)
               .json({ message: "Trip style image not found." });
+          }
           throw error;
         }
         if (!sourceStats.isFile())
@@ -106,6 +120,7 @@ export function createTripListingImagesRouter({ config }) {
         sourceStats = await fs.stat(sourcePath);
       } catch (error) {
         if (error.code === "ENOENT") {
+          if (redirectToCloudinaryThumbnail(res, sourcePath, 270, 183)) return;
           res.status(404).json({ error: "Trip listing image not found." });
           return;
         }

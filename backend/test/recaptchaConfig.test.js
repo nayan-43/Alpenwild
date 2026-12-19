@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("Content Security Policy permits the Google reCAPTCHA widget", async () => {
+test("Content Security Policy permits CAPTCHA, Cloudinary, and YouTube", async () => {
   const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
 
   assert.match(
@@ -19,6 +19,8 @@ test("Content Security Policy permits the Google reCAPTCHA widget", async () => 
     /"frame-src": \[[\s\S]*?https:\/\/www\.google\.com\/recaptcha\//,
   );
   assert.match(app, /https:\/\/recaptcha\.google\.com\/recaptcha\//);
+  assert.match(app, /https:\/\/www\.youtube\.com/);
+  assert.match(app, /https:\/\/www\.youtube-nocookie\.com/);
   assert.match(
     app,
     /"connect-src": \["'self'", "https:\/\/www\.google\.com\/recaptcha\/"\]/,
