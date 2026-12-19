@@ -427,7 +427,14 @@ app.use(
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     contentSecurityPolicy: {
       directives: {
-        "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
+        "img-src": [
+          "'self'",
+          "data:",
+          "https://res.cloudinary.com",
+          "https://alpshiking.swisshikingvacations.com",
+          "https://switzerlandtravel.swisshikingvacations.com",
+          "https://myswisskitchen.swisshikingvacations.com",
+        ],
         "script-src": [
           "'self'",
           "https://www.google.com/recaptcha/",

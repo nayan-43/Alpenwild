@@ -5,10 +5,10 @@ import test from "node:test";
 test("Security headers permit CAPTCHA, Cloudinary, and YouTube embeds", async () => {
   const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
 
-  assert.match(
-    app,
-    /"img-src": \["'self'", "data:", "https:\/\/res\.cloudinary\.com"\]/,
-  );
+  assert.match(app, /"img-src": \[[\s\S]*?"https:\/\/res\.cloudinary\.com"/);
+  assert.match(app, /https:\/\/alpshiking\.swisshikingvacations\.com/);
+  assert.match(app, /https:\/\/switzerlandtravel\.swisshikingvacations\.com/);
+  assert.match(app, /https:\/\/myswisskitchen\.swisshikingvacations\.com/);
   assert.match(
     app,
     /referrerPolicy: \{ policy: "strict-origin-when-cross-origin" \}/,
