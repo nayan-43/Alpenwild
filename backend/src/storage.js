@@ -241,3 +241,47 @@ export function cloudinaryUrlForUploadPath(uploadPath) {
     ...(imageExtension ? { format: extension.slice(1) } : {}),
   });
 }
+
+export function cloudinaryThumbnailUrlForUploadPath(
+  uploadPath,
+  { width, height, zoomCrop },
+) {
+  if (!cloudinaryConfigured) return "";
+  const normalized = String(uploadPath || "")
+    .replaceAll("\\", "/")
+    .replace(/^\/?uploads\//i, "");
+  const extension = path.posix.extname(normalized).toLowerCase();
+  if (
+    ![
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".gif",
+      ".webp",
+      ".avif",
+      ".heic",
+      ".tif",
+      ".tiff",
+    ].includes(extension)
+  ) {
+    return "";
+  }
+
+  const cropModes = ["scale", "fill", "pad", "limit"];
+  return cloudinary.url(cloudinaryPublicIdForUploadPath(normalized, "image"), {
+    secure: true,
+    resource_type: "image",
+    format: "auto",
+    quality: "auto:good",
+    fetch_format: "auto",
+    transformation: [
+      {
+        width,
+        height,
+        crop: cropModes[zoomCrop],
+        gravity: "center",
+        ...(zoomCrop === 2 ? { background: "#ffffff" } : {}),
+      },
+    ],
+  });
+}

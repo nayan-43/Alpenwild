@@ -27,6 +27,8 @@ test("public thumbnail endpoint validates uploads and mirrors timthumb crop mode
   assert.match(app, /quality < 1 \|\|/);
   assert.match(app, /quality > 100/);
   assert.match(app, /sourceMetadata\.hasAlpha/);
+  assert.match(app, /cloudinaryThumbnailUrlForUploadPath/);
+  assert.match(app, /res\.redirect\(302, cloudinaryUrl\)/);
   assert.match(app, /\.png\(\{ compressionLevel: 9 \}\)/);
   assert.match(app, /\.flatten\(\{ background: "#ffffff" \}\)/);
   assert.match(
@@ -35,6 +37,7 @@ test("public thumbnail endpoint validates uploads and mirrors timthumb crop mode
   );
   assert.match(app, /thumbnailPath/);
   assert.match(app, /ETag/);
+  assert.match(app, /Cache-Control", "public, max-age=86400, s-maxage=604800"/);
 });
 
 test("public thumbnail endpoint remains accessible without admin authentication", async () => {
