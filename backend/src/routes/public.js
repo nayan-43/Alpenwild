@@ -92,7 +92,7 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
           { width, height, zoomCrop },
         );
         if (!cloudinaryUrl) throw error;
-        res.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
+        res.set("Cache-Control", "no-store");
         return res.redirect(302, cloudinaryUrl);
       }
       if (

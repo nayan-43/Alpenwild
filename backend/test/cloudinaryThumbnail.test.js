@@ -18,7 +18,8 @@ test("Cloudinary thumbnails use CDN resizing and automatic image optimization", 
   assert.match(url, /^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\//);
   assert.match(url, /c_fill,g_center,h_448,w_1170/);
   assert.match(url, /f_auto,q_auto:good/);
-  assert.match(url, /alpenwild\/trip\/banner\/example\.auto/);
+  assert.match(url, /alpenwild\/trip\/banner\/example(?:\?|$)/);
+  assert.doesNotMatch(url, /\.auto(?:\?|$)/);
 });
 
 test("Cloudinary thumbnail preserves contain mode with a white background", () => {

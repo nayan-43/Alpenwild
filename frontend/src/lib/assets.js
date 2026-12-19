@@ -48,6 +48,7 @@ export function thumbnailAssetUrl(
     h: String(Number(height)),
     zc: String(Number(zoomCrop)),
     q: String(Number(quality)),
+    v: "2",
   });
   return `/api/public-thumbnail?${params.toString()}`;
 }

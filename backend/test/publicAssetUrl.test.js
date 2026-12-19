@@ -32,6 +32,7 @@ test("thumbnail helper preserves PHP timthumb resize parameters for local upload
   assert.equal(url.searchParams.get("h"), "274");
   assert.equal(url.searchParams.get("zc"), "1");
   assert.equal(url.searchParams.get("q"), "100");
+  assert.equal(url.searchParams.get("v"), "2");
 });
 
 test("thumbnail helper keeps external images and existing API thumbnails unchanged", () => {

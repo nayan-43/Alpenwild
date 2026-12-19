@@ -29,6 +29,7 @@ test("public thumbnail endpoint validates uploads and mirrors timthumb crop mode
   assert.match(app, /sourceMetadata\.hasAlpha/);
   assert.match(app, /cloudinaryThumbnailUrlForUploadPath/);
   assert.match(app, /res\.redirect\(302, cloudinaryUrl\)/);
+  assert.match(app, /res\.set\("Cache-Control", "no-store"\)/);
   assert.match(app, /\.png\(\{ compressionLevel: 9 \}\)/);
   assert.match(app, /\.flatten\(\{ background: "#ffffff" \}\)/);
   assert.match(

@@ -271,7 +271,6 @@ export function cloudinaryThumbnailUrlForUploadPath(
   return cloudinary.url(cloudinaryPublicIdForUploadPath(normalized, "image"), {
     secure: true,
     resource_type: "image",
-    format: "auto",
     quality: "auto:good",
     fetch_format: "auto",
     transformation: [
