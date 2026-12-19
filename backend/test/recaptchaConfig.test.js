@@ -7,6 +7,10 @@ test("Content Security Policy permits the Google reCAPTCHA widget", async () => 
 
   assert.match(
     app,
+    /"img-src": \["'self'", "data:", "https:\/\/res\.cloudinary\.com"\]/,
+  );
+  assert.match(
+    app,
     /"script-src": \[[\s\S]*?https:\/\/www\.google\.com\/recaptcha\//,
   );
   assert.match(app, /https:\/\/www\.gstatic\.com\/recaptcha\//);

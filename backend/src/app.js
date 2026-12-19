@@ -426,6 +426,7 @@ app.use(
     crossOriginResourcePolicy: false,
     contentSecurityPolicy: {
       directives: {
+        "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
         "script-src": [
           "'self'",
           "https://www.google.com/recaptcha/",
