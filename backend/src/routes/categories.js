@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { cloudinaryThumbnailUrlForUploadPath } from "../storage.js";
 
 export function createPublicCategoriesRouter({
   config,
@@ -14,6 +15,16 @@ export function createPublicCategoriesRouter({
 }) {
   const router = Router();
   const thumbnailJobs = new Map();
+
+  function redirectToCloudinaryThumbnail(res, sourcePath) {
+    const cloudinaryUrl = cloudinaryThumbnailUrlForUploadPath(
+      path.relative(config.uploadDir, sourcePath),
+      { width: 270, height: 183, zoomCrop: 1, quality: 90 },
+    );
+    if (!cloudinaryUrl) return false;
+    res.set("Cache-Control", "no-store").redirect(302, cloudinaryUrl);
+    return true;
+  }
 
   router.get("/api/public-categories", async (_req, res, next) => {
     try {
@@ -57,10 +68,12 @@ export function createPublicCategoriesRouter({
         try {
           sourceStats = await fs.stat(sourcePath);
         } catch (error) {
-          if (error.code === "ENOENT")
+          if (error.code === "ENOENT") {
+            if (redirectToCloudinaryThumbnail(res, sourcePath)) return;
             return res
               .status(404)
               .json({ message: "Category image not found." });
+          }
           throw error;
         }
         if (!sourceStats.isFile())
