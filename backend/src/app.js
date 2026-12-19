@@ -424,6 +424,7 @@ const { categorySelect, serializeCategory, categoryBoxImagesFor } =
 app.use(
   helmet({
     crossOriginResourcePolicy: false,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     contentSecurityPolicy: {
       directives: {
         "img-src": ["'self'", "data:", "https://res.cloudinary.com"],

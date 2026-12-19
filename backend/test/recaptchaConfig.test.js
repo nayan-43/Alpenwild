@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("Content Security Policy permits CAPTCHA, Cloudinary, and YouTube", async () => {
+test("Security headers permit CAPTCHA, Cloudinary, and YouTube embeds", async () => {
   const app = await readFile(new URL("../src/app.js", import.meta.url), "utf8");
 
   assert.match(
     app,
     /"img-src": \["'self'", "data:", "https:\/\/res\.cloudinary\.com"\]/,
+  );
+  assert.match(
+    app,
+    /referrerPolicy: \{ policy: "strict-origin-when-cross-origin" \}/,
   );
   assert.match(
     app,
