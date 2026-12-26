@@ -8,9 +8,9 @@ import multer from "multer";
 import jwt from "jsonwebtoken";
 import sharp from "sharp";
 import crypto from "node:crypto";
-import nodemailer from "nodemailer";
 import { z } from "zod";
 import { config } from "./config.js";
+import { createMailer } from "./mailer.js";
 import { slugifyCategoryName } from "./categorySlug.js";
 import { createCategoryDataHelpers } from "./categoryData.js";
 import { pool, query } from "./db.js";
@@ -105,18 +105,7 @@ const tripLeaderAuthors = createTripLeaderAuthorsService(
 const tripLeaderPosts = createTripLeaderPostsService(
   config.tripLeaderAuthorsMysql,
 );
-const mailer =
-  config.smtpHost && config.smtpUser && config.smtpPassword
-    ? nodemailer.createTransport({
-        host: config.smtpHost,
-        port: config.smtpPort,
-        secure: config.smtpPort === 465,
-        auth: { user: config.smtpUser, pass: config.smtpPassword },
-        connectionTimeout: 15000,
-        greetingTimeout: 15000,
-        socketTimeout: 30000,
-      })
-    : null;
+const mailer = createMailer(config);
 
 async function verifyRecaptcha(token) {
   if (!config.recaptchaSecret) return false;
@@ -879,7 +868,16 @@ app.use(
 );
 app.use(createTripListingImagesRouter({ config }));
 app.use(createFooterMenusRouter({ query, useLegacyFooterMenus }));
-app.use(createMailingListRouter({ query, config, verifyRecaptcha }));
+app.use(
+  createMailingListRouter({
+    query,
+    config,
+    verifyRecaptcha,
+    mailer,
+    getSiteTitle,
+    getAdminReceivingEmail,
+  }),
+);
 app.use(createTestimonialsRouter({ query, useLegacyTestimonials }));
 app.use(createRedirectionsRouter({ query, useLegacyRedirections }));
 app.use(createBannersRouter({ query, upload, config, useLegacyBanners }));
@@ -3042,21 +3040,83 @@ async function handleTripBooking(req, res, next) {
         );
       }
     } else if (data.send_email && mailer) {
-      const siteTitle = await getSiteTitle();
-      const message = {
-        from: {
-          name: siteTitle,
-          address: config.smtpFrom || config.smtpUser,
-        },
-        to: data.user_email_address,
-        subject: data.email_subject || `${siteTitle} Trip Booking Confirmation`,
-        html: createBookingConfirmationHtml(
-          data.first_name,
-          data.email_message ||
-            `<p>Your ${siteTitle} trip booking has been created.</p><p>Booking ID: ${booking.rows[0].id}</p>`,
-        ),
-      };
-      await mailer.sendMail(message);
+      try {
+        const siteTitle = await getSiteTitle();
+        const publicOrigin = publicOriginForRequest(config, req);
+        const invoice = await createTripBookingInvoicePdf({
+          publicOrigin,
+          bookingId: booking.rows[0].id,
+          bookingDate: new Date().toISOString().slice(0, 10),
+          tripName: data.trip_name,
+          tripStartDate:
+            data.invoice_trip_start_date || data.booking_start_date,
+          tripEndDate: data.invoice_trip_end_date || data.booking_end_date,
+          dueDate: data.payment_due_date,
+          firstName: data.first_name,
+          lastName: data.last_name,
+          streetAddress: data.street_address,
+          streetAddress1: data.street_address1,
+          city: data.city,
+          state: data.state,
+          postalCode: data.postal_code,
+          country: data.country,
+          phone: data.mobile_phone,
+          email: data.user_email_address,
+          partyNumber: data.party_number,
+          tripTotal: data.initial_booking_amount,
+          singleSupplement: data.single_supplement_booking_amount,
+          additionalItems: [
+            ...data.additional_prices,
+            ...(discountAmount > 0
+              ? [
+                  {
+                    description: discount.description,
+                    price: discountAmount,
+                    quantity: 1,
+                    sign: "-",
+                  },
+                ]
+              : []),
+          ],
+          paymentAmount: data.payment_amount,
+          totalDue: Math.max(
+            0,
+            data.initial_booking_amount +
+              data.single_supplement_booking_amount +
+              additionalPriceTotal -
+              data.deposit_amount -
+              discountAmount,
+          ),
+        });
+        const message = {
+          from: {
+            name: siteTitle,
+            address: config.smtpFrom || config.smtpUser,
+          },
+          to: data.user_email_address,
+          subject:
+            data.email_subject || `${siteTitle} Trip Booking Confirmation`,
+          html: createBookingConfirmationHtml(
+            data.first_name,
+            data.email_message ||
+              `<p>Your ${siteTitle} trip booking has been created.</p><p>Booking ID: ${booking.rows[0].id}</p>`,
+            publicOrigin,
+          ),
+          attachments: [
+            {
+              filename: `invoice${booking.rows[0].id}_${new Date().toISOString().slice(0, 10)}.pdf`,
+              content: invoice,
+              contentType: "application/pdf",
+            },
+          ],
+        };
+        await mailer.sendMail(message);
+      } catch (error) {
+        console.error(
+          "Admin trip booking confirmation email failed.",
+          error,
+        );
+      }
     }
     res.status(201).json({
       id: booking.rows[0].id,
@@ -3153,7 +3213,16 @@ async function shiftStaticPageOrders(
 }
 
 app.use(createContestAdminRouter({ query, requireAuth, config }));
-app.use(createInvoicesRouter({ query }));
+app.use(
+  createInvoicesRouter({
+    query,
+    config,
+    mailer,
+    getSiteTitle,
+    createTripBookingInvoicePdf,
+    createBookingConfirmationHtml,
+  }),
+);
 app.use(createContestsRouter({ query }));
 
 app.use(createOrdersRouter({ query }));
@@ -3421,6 +3490,16 @@ app.use((error, req, res, _next) => {
     return res.status(500).json({
       message:
         "We could not complete your booking. Please try again, or contact Alpenwild for assistance.",
+    });
+  if (req.path === "/api/public/callback")
+    return res.status(500).json({
+      message:
+        "We could not send your callback request right now. Please try again later.",
+    });
+  if (req.path.startsWith("/api/public/"))
+    return res.status(500).json({
+      message:
+        "We could not complete your request right now. Please try again later.",
     });
   res
     .status(500)

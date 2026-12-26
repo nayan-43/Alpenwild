@@ -120,6 +120,18 @@ createRoot(document.getElementById("root")).render(
         <Route path="/trip/:slug/:section" element={<Trip />} />
         <Route path="/trip/:slug" element={<Trip />} />
         <Route path="/tour-calendar" element={<TourCalendar />} />
+        <Route
+          path="/trip-finder"
+          element={<Navigate replace to="/staticpage/trip-finder" />}
+        />
+        <Route
+          path="/request-a-call"
+          element={<Navigate replace to="/staticpage/request-a-call" />}
+        />
+        <Route
+          path="/newsletter-signup"
+          element={<Navigate replace to="/staticpage/newsletter-signup" />}
+        />
         <Route path="/staticpage/:slug" element={<StaticPage />} />
         <Route path="/category/:slug" element={<Category />} />
         <Route

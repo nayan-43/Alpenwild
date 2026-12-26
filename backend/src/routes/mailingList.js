@@ -1,5 +1,22 @@
 import { Router } from "express";
 import { z } from "zod";
+import { publicOriginForRequest } from "../publicOrigin.js";
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function replaceTemplateTokens(text, tokens) {
+  return Object.entries(tokens).reduce(
+    (result, [token, value]) => result.replaceAll(token, String(value ?? "")),
+    String(text ?? ""),
+  );
+}
 
 const mailingListSchema = z.object({
   first_name: z.string().trim().min(1).max(255),
@@ -59,7 +76,14 @@ async function createMailingListEntry(query, data, sourceOfInquiry) {
   return row.rows[0];
 }
 
-export function createMailingListRouter({ query, config, verifyRecaptcha }) {
+export function createMailingListRouter({
+  query,
+  config,
+  verifyRecaptcha,
+  mailer,
+  getSiteTitle,
+  getAdminReceivingEmail,
+}) {
   const router = Router();
 
   router.get("/api/mailing-list", async (_req, res, next) => {
@@ -122,6 +146,67 @@ export function createMailingListRouter({ query, config, verifyRecaptcha }) {
         return res.status(409).json({
           message: "You have already subscribed to our database.",
         });
+      if (mailer) {
+        try {
+          const siteTitle = getSiteTitle ? await getSiteTitle() : "Alpenwild";
+          const siteUrl = `${publicOriginForRequest(config, req)}/`;
+          const fromAddress = config.smtpFrom || config.smtpUser;
+          const adminRecipient = getAdminReceivingEmail
+            ? await getAdminReceivingEmail()
+            : "";
+          if (adminRecipient) {
+            await mailer.sendMail({
+              from: { name: siteTitle, address: fromAddress },
+              replyTo: data.email_address,
+              to: adminRecipient,
+              subject: `${siteTitle} Newsletter Signup`,
+              html: `<html><body><table width="100%" border="0" cellspacing="0" cellpadding="6">
+                <tr><td colspan="3"><strong>Newsletter Signup Details</strong></td></tr>
+                <tr><td width="30%">First Name</td><td width="2%"><strong>:</strong></td><td>${escapeHtml(data.first_name)}</td></tr>
+                <tr><td>Last Name</td><td><strong>:</strong></td><td>${escapeHtml(data.last_name)}</td></tr>
+                <tr><td>Interest For</td><td><strong>:</strong></td><td>${escapeHtml(data.newsletter_signup_option)}</td></tr>
+                <tr><td>Email</td><td><strong>:</strong></td><td>${escapeHtml(data.email_address)}</td></tr>
+              </table></body></html>`,
+            });
+          }
+          const templateResult = await query(
+            `SELECT email_template_subject, email_template_message
+               FROM alpenwild_email_template_tbl
+              WHERE email_template_id=1 LIMIT 1`,
+          );
+          const template = templateResult.rows[0];
+          if (template) {
+            const tokens = {
+              "#site_url#": siteUrl,
+              "#site_name#": siteTitle,
+              "#site_tagline#": "",
+              "#fname#": escapeHtml(data.first_name),
+              "#lname#": escapeHtml(data.last_name),
+              "#emailaddress#": escapeHtml(data.email_address),
+              "#newsletter_interest#": escapeHtml(
+                data.newsletter_signup_option,
+              ),
+            };
+            await mailer.sendMail({
+              from: { name: siteTitle, address: fromAddress },
+              to: data.email_address,
+              subject: replaceTemplateTokens(
+                template.email_template_subject,
+                tokens,
+              ),
+              html: replaceTemplateTokens(
+                template.email_template_message,
+                tokens,
+              ),
+            });
+          }
+        } catch (error) {
+          console.error(
+            "Newsletter signup saved, but notification emails failed.",
+            error,
+          );
+        }
+      }
       res.status(201).json({
         message: "Thank you for subscribing to our email newsletter.",
       });

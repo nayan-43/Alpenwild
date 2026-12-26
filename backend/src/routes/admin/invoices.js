@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { publicOriginForRequest } from "../../publicOrigin.js";
 
 const invoiceItemSchema = z.object({
   name: z.string().trim().min(1).max(255),
@@ -87,8 +88,91 @@ function invoiceValues(data) {
   ];
 }
 
-export function createInvoicesRouter({ query }) {
+export function createInvoicesRouter({
+  query,
+  config,
+  mailer,
+  getSiteTitle,
+  createTripBookingInvoicePdf,
+  createBookingConfirmationHtml,
+}) {
   const router = Router();
+
+  async function sendInvoiceEmail(req, invoiceRow, data) {
+    if (!mailer || !createTripBookingInvoicePdf) return;
+    try {
+      const siteTitle = getSiteTitle ? await getSiteTitle() : "Alpenwild";
+      const total = data.items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+      );
+      const publicOrigin = config
+        ? publicOriginForRequest(config, req)
+        : "https://www.alpenwild.com";
+      const productNames = data.items.map((item) => item.name).join(", ");
+      const invoicePdf = await createTripBookingInvoicePdf({
+        publicOrigin,
+        bookingId: invoiceRow.invoice_id,
+        bookingDate: data.invoice_date,
+        tripName: productNames,
+        tripStartDate: data.invoice_date,
+        tripEndDate: data.due_date,
+        dueDate: data.due_date,
+        firstName: data.first_name,
+        lastName: data.last_name,
+        streetAddress: data.street_address,
+        streetAddress1: data.street_address1,
+        city: data.city,
+        state: data.state,
+        postalCode: data.postal_code,
+        country: data.country,
+        phone: data.day_phone,
+        email: data.user_email_address,
+        partyNumber: data.items.reduce((sum, item) => sum + item.quantity, 0),
+        tripTotal: total,
+        singleSupplement: 0,
+        additionalItems: data.items.slice(1).map((item) => ({
+          description: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          sign: "+",
+        })),
+        paymentAmount: data.deposit_amount,
+        totalDue: Math.max(0, total - data.deposit_amount),
+      });
+      const messageBody = data.email_message.replaceAll(
+        "#product_name#",
+        productNames,
+      );
+      await mailer.sendMail({
+        from: {
+          name: siteTitle,
+          address: config?.smtpFrom || config?.smtpUser,
+        },
+        to: data.user_email_address,
+        subject: data.email_subject || `${siteTitle} Deposit Confirmation`,
+        html: createBookingConfirmationHtml
+          ? createBookingConfirmationHtml(
+              data.first_name,
+              messageBody,
+              publicOrigin,
+            )
+          : messageBody,
+        attachments: [
+          {
+            filename: `invoice${invoiceRow.invoice_id}_${data.invoice_date}.pdf`,
+            content: invoicePdf,
+            contentType: "application/pdf",
+          },
+        ],
+      });
+    } catch (error) {
+      console.error(
+        `Invoice ${invoiceRow.invoice_id} was saved, but the invoice email failed.`,
+        error,
+      );
+    }
+  }
 
   router.get("/api/invoices", async (_req, res, next) => {
     try {
@@ -114,6 +198,7 @@ export function createInvoicesRouter({ query }) {
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
         [invoiceId.rows[0].invoice_id, ...invoiceValues(data)],
       );
+      await sendInvoiceEmail(req, result.rows[0], data);
       res.status(201).json(serializeInvoice(result.rows[0]));
     } catch (error) {
       next(error);
@@ -133,6 +218,7 @@ export function createInvoicesRouter({ query }) {
       );
       if (!result.rowCount)
         return res.status(404).json({ message: "Invoice not found." });
+      await sendInvoiceEmail(req, result.rows[0], data);
       res.json(serializeInvoice(result.rows[0]));
     } catch (error) {
       next(error);

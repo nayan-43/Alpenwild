@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { createMailer, hasEmailConfig } from "../src/mailer.js";
 import { config } from "../src/config.js";
 import { pool, query } from "../src/db.js";
 import { createTripBookingInvoicePdf } from "../src/tripBookingEmail.js";
@@ -224,8 +224,10 @@ async function run() {
       console.log("Reminder_Email is not On; no emails were sent.");
       return;
     }
-    if (!config.smtpHost || !config.smtpUser || !config.smtpPassword)
-      throw new Error("SMTP_HOST, SMTP_USER, and SMTP_PASSWORD are required.");
+    if (!hasEmailConfig(config))
+      throw new Error(
+        "Set RESEND_API_KEY (recommended) or SMTP_HOST, SMTP_USER, and SMTP_PASSWORD.",
+      );
     if (typeof config.clientOrigin !== "string")
       throw new Error(
         "Set CLIENT_ORIGIN to the public React site URL before sending reminders.",
@@ -238,15 +240,7 @@ async function run() {
     if (!config.jwtSecret)
       throw new Error("JWT_SECRET is required to create payment links.");
 
-    const mailer = nodemailer.createTransport({
-      host: config.smtpHost,
-      port: config.smtpPort,
-      secure: config.smtpPort === 465,
-      auth: { user: config.smtpUser, pass: config.smtpPassword },
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 30000,
-    });
+    const mailer = createMailer(config);
     const siteTitle = await getSiteTitle();
     const failures = [];
     for (const { booking, reminderType, tripStartDate } of eligibleBookings) {

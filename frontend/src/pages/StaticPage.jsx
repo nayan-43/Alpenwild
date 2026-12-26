@@ -643,8 +643,11 @@ export default function StaticPage() {
       fetch("/api/footer-menus").then((response) => response.json()),
       fetch("/api/public-settings").then((response) => response.json()),
     ];
+    const showCategoryListing =
+      slug === "maps-books-for-your-switzerland-adventure" ||
+      slug === "get-the-gear-we-love";
     requests.push(
-      slug === "maps-books-for-your-switzerland-adventure"
+      showCategoryListing
         ? fetch("/api/public-categories").then((response) => response.json())
         : Promise.resolve([]),
       ["book-your-trip", "make-a-payment", "videos"].includes(slug)
@@ -688,7 +691,7 @@ export default function StaticPage() {
               ? categoryData.categories
               : [];
           setCategories(
-            slug === "maps-books-for-your-switzerland-adventure"
+            showCategoryListing
               ? categoryRows.filter(
                   (category) =>
                     String(category.status).toLowerCase() === "active",
