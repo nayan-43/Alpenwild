@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { z } from "zod";
 
 function normalizeAddress(value) {
   if (!value) return "";
@@ -95,31 +96,28 @@ function createResendMailer(config) {
   };
 }
 
-function parseSenderObject(value) {
-  if (!value) return null;
-  if (typeof value === "object" && value.address) {
-    const name = String(value.name || "").trim();
-    const email = String(value.address || "").trim();
-    return name ? { name, email } : { email };
+function parseSenderObject(value, source) {
+  const address = typeof value === "string" ? value : value?.address;
+  // Dashboard values can retain the surrounding quotes that dotenv removes.
+  const raw = String(address || "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+  if (!raw) return null;
+  const match = raw.match(/^([^<>]*)<([^<>]+)>$/);
+  const email = (match ? match[2] : raw).trim();
+  if (!z.string().email().safeParse(email).success) {
+    throw new Error(`Invalid Brevo sender in ${source}. Set BREVO_FROM to a single verified email address.`);
   }
-  const raw = String(value).trim();
-  const match = raw.match(/^(.*?)<([^>]+)>$/);
-  if (match) {
-    const name = match[1].trim().replace(/^"|"$/g, "");
-    const email = match[2].trim();
-    return name ? { name, email } : { email };
-  }
-  return raw ? { email: raw } : null;
+  const name = String(value?.name || match?.[1] || "").trim().replace(/^"|"$/g, "");
+  return name ? { name, email } : { email };
 }
 
 function createBrevoMailer(config) {
   return {
     async sendMail(message) {
       const sender =
-        parseSenderObject(config.brevoFrom) ||
-        parseSenderObject(message.from) ||
-        parseSenderObject(config.smtpFrom) ||
-        parseSenderObject(config.smtpUser);
+        parseSenderObject(config.brevoFrom, "BREVO_FROM") ||
+        parseSenderObject(message.from, "message.from") ||
+        parseSenderObject(config.smtpFrom, "SMTP_FROM") ||
+        parseSenderObject(config.smtpUser, "SMTP_USER");
       const to = normalizeAddressList(message.to).map((email) => ({ email }));
       const cc = normalizeAddressList(message.cc).map((email) => ({ email }));
       const bcc = normalizeAddressList(message.bcc).map((email) => ({ email }));
