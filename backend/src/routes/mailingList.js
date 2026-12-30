@@ -2,6 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { publicOriginForRequest } from "../publicOrigin.js";
 
+const wordpressLogo = /(?:https?:\/\/[^/"'\s]+)?\/alpenwild-wp-content\/themes\/alpenwild_custom\/images\/logo\.gif/gi;
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -177,6 +179,7 @@ export function createMailingListRouter({
           const template = templateResult.rows[0];
           if (template) {
             const tokens = {
+              "#newsletter_logo#": escapeHtml(`${siteUrl}images/newsletter-logo.png`),
               "#site_url#": siteUrl,
               "#site_name#": siteTitle,
               "#site_tagline#": "",
@@ -195,7 +198,7 @@ export function createMailingListRouter({
                 tokens,
               ),
               html: replaceTemplateTokens(
-                template.email_template_message,
+                template.email_template_message?.replace(wordpressLogo, "#newsletter_logo#"),
                 tokens,
               ),
             });

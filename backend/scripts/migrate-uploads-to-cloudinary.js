@@ -204,13 +204,21 @@ async function upload(filePath) {
   }
 }
 
-// Get all files
+// Optional file arguments are relative to the uploads directory.
+const requestedFiles = process.argv.slice(2);
 const allFiles = await filesIn(config.uploadDir);
+let files = allFiles;
+if (requestedFiles.length) {
+  const available = new Set(allFiles);
+  files = [...new Set(requestedFiles.map((file) => {
+    const fullPath = path.resolve(config.uploadDir, file);
+    if (!available.has(fullPath)) throw new Error(`Unknown upload file: ${file}`);
+    return fullPath;
+  }))];
+}
 
 // Apply optional migration limit
 const requestedLimit = process.env.UPLOAD_MIGRATION_LIMIT;
-
-let files = allFiles;
 
 if (requestedLimit) {
   const limit = Number(requestedLimit);
@@ -219,7 +227,7 @@ if (requestedLimit) {
     throw new Error("UPLOAD_MIGRATION_LIMIT must be a positive integer.");
   }
 
-  files = allFiles.slice(0, limit);
+  files = files.slice(0, limit);
 
   console.log(
     `Limited run: processing ${files.length} of ${allFiles.length} file(s).`,
