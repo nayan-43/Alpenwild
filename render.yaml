@@ -13,6 +13,23 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      # WordPress author and post lookups share a read-only MySQL account.
+      - key: TRIP_LEADER_AUTHORS_MYSQL_HOST
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_MYSQL_PORT
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_MYSQL_USER
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_MYSQL_PASSWORD
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_MYSQL_SSL
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_ALPS_HIKING_DB
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_SWITZERLAND_TRAVEL_DB
+        sync: false
+      - key: TRIP_LEADER_AUTHORS_MY_SWISSKITCHEN_DB
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: SMTP_HOST
