@@ -1,9 +1,9 @@
 import mysql from "mysql2/promise";
 
 const sources = [
-  { key: "alpsHiking", table: "NYy_users" },
+  { key: "alpsHiking", table: "nyy_users" },
   { key: "switzerlandTravel", table: "vtf_users" },
-  { key: "mySwissKitchen", table: "tBa_users" },
+  { key: "mySwissKitchen", table: "tba_users" },
 ];
 
 export function createTripLeaderAuthorsService(

@@ -99,9 +99,9 @@ test("author loader queries the three configured WordPress user tables", async (
   assert.deepEqual(
     queries.map(({ sql }) => sql),
     [
-      "SELECT ID AS id, user_nicename AS name FROM `NYy_users`",
+      "SELECT ID AS id, user_nicename AS name FROM `nyy_users`",
       "SELECT ID AS id, user_nicename AS name FROM `vtf_users`",
-      "SELECT ID AS id, user_nicename AS name FROM `tBa_users`",
+      "SELECT ID AS id, user_nicename AS name FROM `tba_users`",
     ],
   );
   assert.equal(poolConfigs[0].ssl.rejectUnauthorized, true);

@@ -3,9 +3,9 @@ import mysql from "mysql2/promise";
 const sources = [
   {
     key: "alpsHiking",
-    postsTable: "NYy_posts",
-    usersTable: "NYy_users",
-    metaTable: "NYy_postmeta",
+    postsTable: "nyy_posts",
+    usersTable: "nyy_users",
+    metaTable: "nyy_postmeta",
     path: "Alpshiking",
     publicBase: "https://alpshiking.swisshikingvacations.com/",
   },
@@ -19,9 +19,9 @@ const sources = [
   },
   {
     key: "mySwissKitchen",
-    postsTable: "tBa_posts",
-    usersTable: "tBa_users",
-    metaTable: "tBa_postmeta",
+    postsTable: "tba_posts",
+    usersTable: "tba_users",
+    metaTable: "tba_postmeta",
     path: "myswisskitchen",
     publicBase: "https://myswisskitchen.swisshikingvacations.com/",
   },
