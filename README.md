@@ -7,14 +7,24 @@
 
 ## Technology stack
 
-| Area | Technologies |
-| --- | --- |
-| Frontend | React 19, React Router 7, Vite 8, Bootstrap 5 |
-| Backend | Node.js, Express 5, Zod |
-| Data | PostgreSQL on Supabase for site and booking data, MySQL for WordPress content |
-| Images and documents | Cloudinary, Sharp, PDFKit |
-| Payments and email | Authorize.Net, Brevo |
-| Hosting | Render |
+![JavaScript](https://img.shields.io/badge/JavaScript-292929?style=flat-square&logo=javascript&logoColor=F7DF1E)
+![Node.js](https://img.shields.io/badge/Node.js-292929?style=flat-square&logo=nodedotjs&logoColor=5FA04E)
+![React](https://img.shields.io/badge/React-292929?style=flat-square&logo=react&logoColor=61DAFB)
+![React Router](https://img.shields.io/badge/React%20Router-292929?style=flat-square&logo=reactrouter&logoColor=F44250)
+![Vite](https://img.shields.io/badge/Vite-292929?style=flat-square&logo=vite&logoColor=A78BFA)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-292929?style=flat-square&logo=bootstrap&logoColor=A477FF)
+![Express](https://img.shields.io/badge/Express-292929?style=flat-square&logo=express&logoColor=FFFFFF)
+![Zod](https://img.shields.io/badge/Zod-292929?style=flat-square&logo=zod&logoColor=60A5FA)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-292929?style=flat-square&logo=postgresql&logoColor=6DA9D2)
+![Supabase](https://img.shields.io/badge/Supabase-292929?style=flat-square&logo=supabase&logoColor=3FCF8E)
+![MySQL](https://img.shields.io/badge/MySQL-292929?style=flat-square&logo=mysql&logoColor=65A8CD)
+![WordPress](https://img.shields.io/badge/WordPress-292929?style=flat-square&logo=wordpress&logoColor=56ACD2)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-292929?style=flat-square&logo=cloudinary&logoColor=7196FF)
+![Sharp](https://img.shields.io/badge/Sharp-292929?style=flat-square&logo=sharp&logoColor=99CC00)
+![PDFKit](https://img.shields.io/badge/PDFKit-292929?style=flat-square)
+![Authorize.Net](https://img.shields.io/badge/Authorize.Net-292929?style=flat-square)
+![Brevo](https://img.shields.io/badge/Brevo-292929?style=flat-square&logo=brevo&logoColor=36CF86)
+![Render](https://img.shields.io/badge/Render-292929?style=flat-square&logo=render&logoColor=FFFFFF)
 
 ## About Alpenwild
 
