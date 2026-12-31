@@ -1,3 +1,4 @@
+import { publicOriginForRequest } from "../../publicOrigin.js";
 import { Router } from "express";
 import { z } from "zod";
 
@@ -51,10 +52,7 @@ export function createAdminTripBookingPaymentLinksRouter({
           return res
             .status(400)
             .json({ message: "Payment amount must be greater than zero." });
-        const clientOrigin =
-          config.clientOrigin === true
-            ? `${req.protocol}://${req.get("host")}`
-            : String(config.clientOrigin);
+        const clientOrigin = publicOriginForRequest(config, req);
         const paymentUrl = `${clientOrigin.replace(/\/$/, "")}/staticpage/make-a-payment/?type=${encodeURIComponent(type)}&bookingid=${bookingId}${type === "define_admin" ? `&adminamount=${encodeURIComponent(amount)}` : ""}`;
         const signature = paymentLinkSignature(bookingId, type, amount);
         const signedPaymentUrl = `${paymentUrl}&signature=${encodeURIComponent(signature)}`;

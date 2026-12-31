@@ -35,6 +35,7 @@ const publicPostPaths = new Set([
   "/public/mailing-list",
   "/public/callback",
   "/public/trip-bookings",
+  "/public/blog-subscriptions",
   "/public/contest-submissions",
   "/public/shop-customer",
   "/public/shop-customer/register",
@@ -45,6 +46,7 @@ const publicPostPaths = new Set([
 
 const publicPostPathsWithOriginCheck = new Set([
   "/public/trip-bookings",
+  "/public/blog-subscriptions",
   "/public/contest-submissions",
   "/public/shop-customer",
   "/public/shop-customer/register",

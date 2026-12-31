@@ -21,19 +21,21 @@ test("payment confirmation matches the PHP greeting and signature", () => {
     createPaymentConfirmationHtml(
       "<Customer>",
       "<p>Your payment was received.</p>",
+      "https://stage.example.org",
     ),
     `Dear &lt;Customer&gt;,<br>
 <p>Your payment was received.</p>
 <p>Regards,<br><br>
 Alpenwild<br>
 801-226-9026<br>
-<a href="https://www.alpenwild.com">www.alpenwild.com</a></p>`,
+<a href="https://stage.example.org">stage.example.org</a></p>`,
   );
 });
 
 test("refund confirmation matches PHP content and escapes dynamic values", () => {
   assert.equal(
     createRefundConfirmationHtml({
+      publicOrigin: "https://stage.example.org",
       firstName: "<Guest>",
       bookingId: 123,
       amount: 50,
@@ -47,7 +49,7 @@ If you have any questions, reply to this email and we'll be happy to help.
 <p>Regards,<br><br>
 Alpenwild<br>
 801-226-9026<br>
-<a href="https://www.alpenwild.com">www.alpenwild.com</a></p>`,
+<a href="https://stage.example.org">stage.example.org</a></p>`,
   );
 });
 

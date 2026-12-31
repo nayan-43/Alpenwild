@@ -2,7 +2,7 @@ import { createMailer, hasEmailConfig } from "../src/mailer.js";
 import { config } from "../src/config.js";
 import { pool, query } from "../src/db.js";
 import { createTripBookingInvoicePdf } from "../src/tripBookingEmail.js";
-import { publicOriginFromConfig } from "../src/publicOrigin.js";
+import { localizeSiteLinks, publicOriginFromConfig } from "../src/publicOrigin.js";
 import {
   calculateReminderInvoiceDueDate,
   createSignedPaymentUrl,
@@ -262,7 +262,7 @@ async function run() {
           type: "custom",
           jwtSecret: config.jwtSecret,
         });
-        const body = template.rows[0].body
+        const body = localizeSiteLinks(template.rows[0].body, publicOrigin.origin)
           .replaceAll("#TOTALDUE#", totalDueUrl)
           .replaceAll("#PARTIALDUE#", partialDueUrl);
         const reminderEmail = {

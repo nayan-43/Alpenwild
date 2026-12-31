@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { escapeHtml } from "../paymentReminderSchedule.js";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { publicOriginForRequest } from "../publicOrigin.js";
@@ -23,9 +24,10 @@ export function createTripPaymentsRouter({
     try {
       const data = z
         .object({
-          payment_type: z.literal("trip").default("trip"),
+          payment_type: z.enum(["trip", "other"]).default("trip"),
           client_request_id: z.string().uuid(),
-          trip_id: z.coerce.number().int().positive(),
+          trip_id: z.coerce.number().int().positive().optional(),
+          activity_name: z.string().trim().min(1).max(180).optional(),
           booking_id: z.coerce.number().int().positive().optional(),
           payment_link_type: z
             .enum(["due", "custom", "define_admin"])
@@ -62,6 +64,16 @@ export function createTripPaymentsRouter({
           recaptcha_token: z.string().max(5000).default(""),
         })
         .parse(req.body);
+      const invoiceOnly = data.payment_type === "other";
+      if (
+        invoiceOnly
+          ? !data.activity_name ||
+            data.trip_id ||
+            data.booking_id ||
+            data.payment_link_amount
+          : !data.trip_id || data.activity_name
+      )
+        return res.status(400).json({ message: "Invalid payment details." });
       if (
         data.booking_id &&
         (!data.payment_link_type ||
@@ -132,8 +144,10 @@ export function createTripPaymentsRouter({
           message:
             "You seem to have entered an incorrect email id or a different email id. Please check and correct to proceed further. In case you are a new visitor and are looking to make a new booking for the selected trip, then please click here.",
         });
-      const bookingResult = await query(
-        `SELECT b.trips_booking_id AS id, b.trip_payment_due AS due,
+      const bookingResult = invoiceOnly
+        ? null
+        : await query(
+            `SELECT b.trips_booking_id AS id, b.trip_payment_due AS due,
           b.trip_total_payment AS trip_total,
           b.trip_additional_payment AS single_supplement,
           b.party_number, b.rooming_preference,
@@ -149,9 +163,17 @@ export function createTripPaymentsRouter({
           AND b.trips_booking_status='Active'
           AND ($3::bigint IS NULL OR b.trips_booking_id=$3)
         ORDER BY b.trips_booking_id DESC LIMIT 1`,
-        [data.trip_id, user.user_id, data.booking_id || null],
-      );
-      const booking = bookingResult.rows[0];
+            [data.trip_id, user.user_id, data.booking_id || null],
+          );
+      const booking = invoiceOnly
+        ? {
+            id: null,
+            trip_name: data.activity_name,
+            trip_total: data.amount,
+            due: data.amount,
+            party_number: 1,
+          }
+        : bookingResult.rows[0];
       if (!booking)
         return res.status(404).json({
           message:
@@ -163,6 +185,7 @@ export function createTripPaymentsRouter({
           JSON.stringify({
             booking_id: booking.id,
             trip_id: data.trip_id,
+            activity_name: data.activity_name,
             email: user.user_email_address.toLowerCase(),
             amount: data.amount,
             name_on_card: data.name_on_card,
@@ -172,11 +195,17 @@ export function createTripPaymentsRouter({
         .digest("hex");
       const claimedRequest = await query(
         `INSERT INTO alpenwild_public_trip_payment_request_tbl
-        (request_id,booking_id,request_fingerprint,status)
-       VALUES ($1,$2,$3,'processing')
+        (request_id,booking_id,request_fingerprint,status,activity_name,invoice_email)
+       VALUES ($1,$2,$3,'processing',$4,$5)
        ON CONFLICT (request_id) DO NOTHING
        RETURNING request_id`,
-        [data.client_request_id, booking.id, requestFingerprint],
+        [
+          data.client_request_id,
+          booking.id,
+          requestFingerprint,
+          data.activity_name || null,
+          invoiceOnly ? data.email : null,
+        ],
       );
       paymentRequestClaimed = Boolean(claimedRequest.rowCount);
       if (!claimedRequest.rowCount) {
@@ -198,12 +227,14 @@ export function createTripPaymentsRouter({
               "This payment submission has already been used with different details. Reload the page before trying again.",
           });
         if (existing.status === "paid") {
-          const balanceResult = await query(
-            `SELECT trip_payment_due AS remaining_balance
+          const balanceResult = invoiceOnly
+            ? { rows: [] }
+            : await query(
+                `SELECT trip_payment_due AS remaining_balance
              FROM alpenwild_trips_booking_tbl
             WHERE trips_booking_id=$1`,
-            [booking.id],
-          );
+                [booking.id],
+              );
           return res.status(200).json({
             id: existing.payment_id,
             status: "Paid",
@@ -283,37 +314,39 @@ export function createTripPaymentsRouter({
         [paymentId, data.client_request_id],
       );
       const paymentTransaction = await pool.connect();
-      let remainingBalance;
+      let remainingBalance = 0;
       let charge;
       try {
         await paymentTransaction.query("BEGIN");
-        const lockedBooking = await paymentTransaction.query(
-          `SELECT trip_payment_due AS due
-           FROM alpenwild_trips_booking_tbl
-          WHERE trips_booking_id=$1 AND trips_booking_status='Active'
-          FOR UPDATE`,
-          [booking.id],
-        );
-        const lockedDue = Number(lockedBooking.rows[0]?.due || 0);
-        if (!lockedBooking.rowCount || data.amount > lockedDue) {
-          await paymentTransaction.query("ROLLBACK");
-          return rejectRequest(
-            400,
-            "Payment amount cannot exceed the outstanding balance. Reload the payment link.",
-            paymentId,
+        if (!invoiceOnly) {
+          const lockedBooking = await paymentTransaction.query(
+            `SELECT trip_payment_due AS due
+             FROM alpenwild_trips_booking_tbl
+            WHERE trips_booking_id=$1 AND trips_booking_status='Active'
+            FOR UPDATE`,
+            [booking.id],
           );
-        }
-        if (
-          (data.payment_link_type === "due" && data.amount !== lockedDue) ||
-          (data.payment_link_type === "define_admin" &&
-            data.amount !== data.payment_link_amount)
-        ) {
-          await paymentTransaction.query("ROLLBACK");
-          return rejectRequest(
-            400,
-            "The payment amount or booking balance has changed. Reload the payment link.",
-            paymentId,
-          );
+          const lockedDue = Number(lockedBooking.rows[0]?.due || 0);
+          if (!lockedBooking.rowCount || data.amount > lockedDue) {
+            await paymentTransaction.query("ROLLBACK");
+            return rejectRequest(
+              400,
+              "Payment amount cannot exceed the outstanding balance. Reload the payment link.",
+              paymentId,
+            );
+          }
+          if (
+            (data.payment_link_type === "due" && data.amount !== lockedDue) ||
+            (data.payment_link_type === "define_admin" &&
+              data.amount !== data.payment_link_amount)
+          ) {
+            await paymentTransaction.query("ROLLBACK");
+            return rejectRequest(
+              400,
+              "The payment amount or booking balance has changed. Reload the payment link.",
+              paymentId,
+            );
+          }
         }
         const gatewayInvoice = `p${crypto
           .createHash("sha256")
@@ -362,18 +395,20 @@ export function createTripPaymentsRouter({
         );
         if (!paymentStatusResult.rowCount)
           throw new Error("Approved payment could not be marked as paid.");
-        const balance = await paymentTransaction.query(
-          `UPDATE alpenwild_trips_booking_tbl
-            SET trip_payment_due=GREATEST(0, COALESCE(trip_payment_due, 0) - $1)
-          WHERE trips_booking_id=$2 AND COALESCE(trip_payment_due, 0) >= $1
-          RETURNING trip_payment_due AS due`,
-          [data.amount, booking.id],
-        );
-        if (!balance.rowCount)
-          throw new Error(
-            "Approved payment could not update the booking balance.",
+        if (!invoiceOnly) {
+          const balance = await paymentTransaction.query(
+            `UPDATE alpenwild_trips_booking_tbl
+              SET trip_payment_due=GREATEST(0, COALESCE(trip_payment_due, 0) - $1)
+            WHERE trips_booking_id=$2 AND COALESCE(trip_payment_due, 0) >= $1
+            RETURNING trip_payment_due AS due`,
+            [data.amount, booking.id],
           );
-        remainingBalance = Number(balance.rows[0].due);
+          if (!balance.rowCount)
+            throw new Error(
+              "Approved payment could not update the booking balance.",
+            );
+          remainingBalance = Number(balance.rows[0].due);
+        }
         await paymentTransaction.query(
           `UPDATE alpenwild_public_trip_payment_request_tbl
             SET status='paid',transaction_id=$1,response_message='Payment approved.',
@@ -396,42 +431,79 @@ export function createTripPaymentsRouter({
         paymentTransaction.release();
       }
       if (mailer) {
+        const internalRecipients = "payments@yopmail.com,webgrity43@gmail.com";
+        try {
+          const details = [
+            [invoiceOnly ? "Activity" : "Trip", booking.trip_name],
+            ["Name on Card", data.name_on_card],
+            ["User Email Address", user.user_email_address],
+            ["Mobile Phone", user.user_mobile_phone],
+            [
+              "Address",
+              [data.billing_address, data.city, data.state, data.zipcode].join(
+                ", ",
+              ),
+            ],
+            ["Amount", "$" + data.amount.toFixed(2)],
+            ["Transaction ID", charge.transactionId],
+          ];
+          await mailer.sendMail({
+            from: {
+              name: await getSiteTitle(),
+              address: config.smtpFrom || config.smtpUser,
+            },
+            to: internalRecipients,
+            replyTo: user.user_email_address,
+            subject: "Alpenwild Payment Details",
+            html: details
+              .map(([label, value]) => label + ": " + escapeHtml(value ?? ""))
+              .join("<br>"),
+          });
+        } catch (error) {
+          console.error("Staff payment notification failed.", error);
+        }
         try {
           const templateResult = await query(
             `SELECT email_template_subject,email_template_message
              FROM alpenwild_email_template_tbl
             WHERE email_template_id=$1 LIMIT 1`,
-            [remainingBalance === 0 ? 5 : 2],
+            invoiceOnly ? [2] : [remainingBalance === 0 ? 5 : 2],
           );
           const template = templateResult.rows[0];
           if (!template)
             throw new Error(
-              `Payment confirmation email template ${remainingBalance === 0 ? 5 : 2} is missing.`,
+              `Payment confirmation email template ${!invoiceOnly && remainingBalance === 0 ? 5 : 2} is missing.`,
             );
-          const paymentsResult = await query(
-            `SELECT to_char(payment_date, 'YYYY-MM-DD') AS payment_date,
+          const paymentsResult = invoiceOnly
+            ? { rows: [] }
+            : await query(
+                `SELECT to_char(payment_date, 'YYYY-MM-DD') AS payment_date,
                   payment_price
              FROM alpenwild_trips_payment_tbl
             WHERE trips_booking_id=$1 AND payment_status='Paid'
             ORDER BY trips_payment_id DESC`,
-            [booking.id],
-          );
-          const additionalItemsResult = await query(
-            `SELECT description, sign, price, quantity
+                [booking.id],
+              );
+          const additionalItemsResult = invoiceOnly
+            ? { rows: [] }
+            : await query(
+                `SELECT description, sign, price, quantity
              FROM alpenwild_trips_additional_price_tbl
             WHERE trips_booking_id=$1
             ORDER BY trips_additional_price_id ASC`,
-            [booking.id],
-          );
-          const refundResult = await query(
-            `SELECT COALESCE(SUM(r.amount), 0) AS total,
+                [booking.id],
+              );
+          const refundResult = invoiceOnly
+            ? { rows: [] }
+            : await query(
+                `SELECT COALESCE(SUM(r.amount), 0) AS total,
                   COUNT(*) AS count
              FROM alpenwild_trips_payment_refund_tbl r
              JOIN alpenwild_trips_payment_tbl p
                ON p.trips_payment_id=r.trips_payment_id
             WHERE p.trips_booking_id=$1`,
-            [booking.id],
-          );
+                [booking.id],
+              );
           const totalRefund = Number(refundResult.rows[0]?.total || 0);
           const refundItems =
             totalRefund > 0
@@ -452,7 +524,8 @@ export function createTripPaymentsRouter({
               : booking.booking_start_date;
           const invoice = await createTripBookingInvoicePdf({
             publicOrigin: publicOriginForRequest(config, req),
-            bookingId: booking.id,
+            bookingId: invoiceOnly ? "P" + paymentId : booking.id,
+            invoiceOnly,
             bookingDate: new Date().toISOString().slice(0, 10),
             tripName: booking.trip_name,
             tripStartDate: invoiceTripStartDate,
@@ -460,10 +533,11 @@ export function createTripPaymentsRouter({
               booking.available_for === "Specefic Date"
                 ? booking.date_end
                 : booking.booking_end_date,
-            dueDate:
-              booking.payment_due_date ||
-              calculateBookingPaymentDueDate(invoiceTripStartDate) ||
-              new Date().toISOString().slice(0, 10),
+            dueDate: invoiceOnly
+              ? new Date().toISOString().slice(0, 10)
+              : booking.payment_due_date ||
+                calculateBookingPaymentDueDate(invoiceTripStartDate) ||
+                new Date().toISOString().slice(0, 10),
             firstName: user.user_first_name,
             lastName: user.user_last_name,
             streetAddress: data.billing_address,
@@ -487,7 +561,7 @@ export function createTripPaymentsRouter({
             })),
           });
           const siteTitle = await getSiteTitle();
-          await mailer.sendMail({
+          const confirmation = {
             from: {
               name: siteTitle,
               address: config.smtpFrom || config.smtpUser,
@@ -501,12 +575,19 @@ export function createTripPaymentsRouter({
             ),
             attachments: [
               {
-                filename: `invoice${booking.id}_${new Date().toISOString().slice(0, 10)}.pdf`,
+                filename: `invoice${invoiceOnly ? "P" + paymentId : booking.id}_${new Date().toISOString().slice(0, 10)}.pdf`,
                 content: invoice,
                 contentType: "application/pdf",
               },
             ],
-          });
+          };
+          for (const to of [confirmation.to, internalRecipients]) {
+            try {
+              await mailer.sendMail({ ...confirmation, to });
+            } catch (error) {
+              console.error("Payment invoice delivery failed.", error);
+            }
+          }
         } catch (error) {
           console.error("Trip payment confirmation email failed.", error);
         }

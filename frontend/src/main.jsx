@@ -81,7 +81,9 @@ function PublicRedirectionResolver() {
     if (/^\/(?:administrator|admin|api)(?:\/|$)/i.test(pathname)) return;
     let cancelled = false;
     const currentUrl = `${pathname}${search}${hash}`;
-    fetch(`/api/public-redirection?path=${encodeURIComponent(pathname)}`)
+    const redirectParams = new URLSearchParams(pathname.endsWith(".php") ? search : "");
+    redirectParams.set("path", pathname);
+    fetch(`/api/public-redirection?${redirectParams}`)
       .then((response) => (response.ok ? response.json() : null))
       .then((redirect) => {
         if (cancelled || !redirect?.new_redirection_url) return;

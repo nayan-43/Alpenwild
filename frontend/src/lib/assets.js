@@ -17,7 +17,12 @@ export function legacyWordpressUrl(value) {
   if (!source) return "";
   return source.replace(
     /^https?:\/\/(?:www\.)?alpenwild\.com\/(Alpshiking|Switzerlandtravel|myswisskitchen)\//i,
-    (_match, path) => `${wordpressPathHosts[path]}/`,
+    (_match, path) => {
+      const key = Object.keys(wordpressPathHosts).find(
+        (name) => name.toLowerCase() === path.toLowerCase(),
+      );
+      return key ? wordpressPathHosts[key] + "/" : _match;
+    },
   );
 }
 

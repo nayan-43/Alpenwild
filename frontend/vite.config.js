@@ -16,6 +16,9 @@ export default defineConfig({
     port: 5173,
     forwardConsole: false,
     proxy: {
+      "^/[^/?]+[.]php(?:[?]|$)": "http://localhost:4100",
+      "/robots.txt": "http://localhost:4100",
+      "/sitemap.xml": "http://localhost:4100",
       "/api": "http://localhost:4100",
       "/uploads": "http://localhost:4100",
     },

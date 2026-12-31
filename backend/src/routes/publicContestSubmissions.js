@@ -1,3 +1,4 @@
+import { localizeSiteLinks, publicOriginForRequest } from "../publicOrigin.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -206,7 +207,7 @@ export function createPublicContestSubmissionsRouter({
                 from,
                 to: data.email,
                 subject: `${siteTitle} Contest Submission`,
-                html: `Dear ${escapeHtml(contestantName)},<br>${emailTemplate.rows[0].contest_submissions_user}${emailDetails}`,
+                html: `Dear ${escapeHtml(contestantName)},<br>${localizeSiteLinks(emailTemplate.rows[0].contest_submissions_user, publicOriginForRequest(config, req))}${emailDetails}`,
               });
             if (emailTemplate.rows[0]?.contest_submissions_admin)
               await mailer.sendMail({
@@ -214,7 +215,7 @@ export function createPublicContestSubmissionsRouter({
                 replyTo: data.email,
                 to: await getAdminReceivingEmail(),
                 subject: `${siteTitle} Contest Submission`,
-                html: `Dear Admin,<br>${emailTemplate.rows[0].contest_submissions_admin}${emailDetails}`,
+                html: `Dear Admin,<br>${localizeSiteLinks(emailTemplate.rows[0].contest_submissions_admin, publicOriginForRequest(config, req))}${emailDetails}`,
               });
           } catch (emailError) {
             console.error(

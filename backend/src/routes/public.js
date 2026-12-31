@@ -1,3 +1,4 @@
+import { publicOriginForRequest } from "../publicOrigin.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -10,6 +11,10 @@ import {
 
 export function createPublicRouter({ config, query, buildSitemapXml }) {
   const router = Router();
+  router.get("/robots.txt", (req, res) => {
+    const origin = publicOriginForRequest(config, req);
+    res.type("text/plain").send("User-agent: *\nAllow: /\n\nSitemap: " + origin + "/sitemap.xml\n");
+  });
   const publicThumbnailJobs = new Map();
 
   router.get("/api/public-settings", async (_req, res, next) => {
@@ -214,11 +219,7 @@ export function createPublicRouter({ config, query, buildSitemapXml }) {
             ORDER BY trip_leader_order, trip_leader_id`,
           ),
         ]);
-      const origin =
-        typeof config.clientOrigin === "string" &&
-        config.clientOrigin !== "true"
-          ? new URL(config.clientOrigin).origin
-          : `${_req.protocol}://${_req.get("host")}`;
+      const origin = publicOriginForRequest(config, _req);
       res.type("application/xml").send(
         buildSitemapXml(origin, {
           pages: pages.rows,

@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import $ from "@/vendor/jqueryValidationEngine";
 import PublicFooter from "@/components/public/PublicFooter";
-import PublicFooterExtras from "@/components/public/PublicFooterExtras";
+import PublicFooterExtras, {
+  NewsletterSection,
+} from "@/components/public/PublicFooterExtras";
 import PublicHeader from "@/components/public/PublicHeader";
 import PublicLoader from "@/components/public/PublicLoader";
 import Contest from "@/pages/Contest";
@@ -16,7 +18,7 @@ import { createPaymentRequestId } from "@/lib/paymentRequestId";
 import { RECAPTCHA_SITE_KEY } from "@/lib/recaptcha";
 import { setPageSeo } from "@/lib/seo";
 
-function PaymentForm({ tripTypes, trips, navigate, search }) {
+function PaymentForm({ invoiceOnly, tripTypes, trips, navigate, search }) {
   const months = [
     "01-January",
     "02-February",
@@ -47,7 +49,9 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
   const formRef = useRef(null);
   const paymentLinkParams = new URLSearchParams(search);
   const bookingId = paymentLinkParams.get("bookingid") || "";
-  const requestStorageKey = `alpenwild-trip-payment:${bookingId || "direct"}`;
+  const requestStorageKey = invoiceOnly
+    ? "alpenwild-invoice-payment"
+    : `alpenwild-trip-payment:${bookingId || "direct"}`;
   const [clientRequestId, setClientRequestId] = useState(() => {
     const storedRequestId = window.sessionStorage.getItem(requestStorageKey);
     if (storedRequestId) return storedRequestId;
@@ -172,7 +176,12 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           client_request_id: clientRequestId,
-          trip_id: values.get("addi_trips_id"),
+          ...(invoiceOnly
+            ? {
+                payment_type: "other",
+                activity_name: values.get("activity_name"),
+              }
+            : { trip_id: values.get("addi_trips_id") }),
           ...(linkedBooking && {
             booking_id: linkedBooking.booking_id,
             payment_link_type: linkedBooking.type,
@@ -226,6 +235,13 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
           <div className="trips-booking-form">
             <div className="col-left">
               <h2>Make A Payment:</h2>
+              {paymentLinkParams.has("legacy") && (
+                <p role="status">
+                  This older link cannot prefill your booking. Select your trip
+                  and enter your booking email and payment amount, or request a
+                  new payment link.
+                </p>
+              )}
               <p>
                 {paymentLinkState.loading && (
                   <span role="status">
@@ -265,7 +281,7 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
                     onSubmit={submitPayment}
                   >
                     <input type="hidden" name="addi_pay_action" value="add" />
-                    <input type="hidden" name="payment_type" value="trip" />
+                    <input type="hidden" name="payment_type" value={invoiceOnly ? "other" : "trip"} />
                     <ul className="form-table">
                       {paymentLinkState.booking ? (
                         <>
@@ -371,44 +387,63 @@ function PaymentForm({ tripTypes, trips, navigate, search }) {
                         </>
                       ) : (
                         <>
-                          <li className="trip-lists">
-                            <label className="ls" htmlFor="addi_trips_id">
-                              Select Trip*
-                            </label>
-                            <div className="rs">
-                              <select
-                                name="addi_trips_id"
-                                id="addi_trips_id"
-                                className="select"
-                                required
-                                data-validation-engine="validate[required]"
-                                defaultValue=""
-                              >
-                                <option value="">
-                                  Please Select Your Trips
-                                </option>
-                                {tripTypes.map((tripType) => (
-                                  <optgroup
-                                    label={tripType.name}
-                                    key={tripType.id}
-                                  >
-                                    {trips
-                                      .filter(
-                                        (trip) =>
-                                          Number(
-                                            trip.type_id || trip.trip_type_id,
-                                          ) === Number(tripType.id),
-                                      )
-                                      .map((trip) => (
-                                        <option value={trip.id} key={trip.id}>
-                                          {trip.name}
-                                        </option>
-                                      ))}
-                                  </optgroup>
-                                ))}
-                              </select>
-                            </div>
-                          </li>
+                          {invoiceOnly ? (
+                            <li>
+                              <label className="ls" htmlFor="activity_name">
+                                Enter Activity Name*
+                              </label>
+                              <div className="rs">
+                                <input
+                                  name="activity_name"
+                                  id="activity_name"
+                                  className="input_text"
+                                  type="text"
+                                  maxLength={180}
+                                  required
+                                  data-validation-engine="validate[required]"
+                                />
+                              </div>
+                            </li>
+                          ) : (
+                            <li className="trip-lists">
+                              <label className="ls" htmlFor="addi_trips_id">
+                                Select Trip*
+                              </label>
+                              <div className="rs">
+                                <select
+                                  name="addi_trips_id"
+                                  id="addi_trips_id"
+                                  className="select"
+                                  required
+                                  data-validation-engine="validate[required]"
+                                  defaultValue=""
+                                >
+                                  <option value="">
+                                    Please Select Your Trips
+                                  </option>
+                                  {tripTypes.map((tripType) => (
+                                    <optgroup
+                                      label={tripType.name}
+                                      key={tripType.id}
+                                    >
+                                      {trips
+                                        .filter(
+                                          (trip) =>
+                                            Number(
+                                              trip.type_id || trip.trip_type_id,
+                                            ) === Number(tripType.id),
+                                        )
+                                        .map((trip) => (
+                                          <option value={trip.id} key={trip.id}>
+                                            {trip.name}
+                                          </option>
+                                        ))}
+                                    </optgroup>
+                                  ))}
+                                </select>
+                              </div>
+                            </li>
+                          )}
                           <li>
                             <div className="ls">Email Address*:</div>
                             <div className="rs">
@@ -632,6 +667,8 @@ export default function StaticPage() {
     const requests = [
       fetch(`/api/public-static-pages/${encodeURIComponent(slug)}`).then(
         (response) => {
+          if (response.status === 404 && slug === "newsletter-signup")
+            return { slug, name: "Newsletter Signup", description: "" };
           if (!response.ok) {
             const pageError = new Error("Unable to load this page.");
             pageError.status = response.status;
@@ -760,6 +797,10 @@ export default function StaticPage() {
     };
   }, [page]);
 
+  const inlineNewsletter =
+    String(page?.id) === "3821" || slug === "newsletter-signup";
+  const invoiceOnly =
+    String(page?.id) === "3940" || slug === "make-invoice-payment";
   const boxImages = page?.box_images || [];
   const showCategoryListing = String(page?.id) === "1673";
   const videoGroups = buildPublicVideoGroups(tripTypes, trips, tripGalleries);
@@ -977,12 +1018,15 @@ export default function StaticPage() {
                 </div>
               </div>
             )}
-            {slug === "make-a-payment" && (
+            {inlineNewsletter && <NewsletterSection inline />}
+            {(slug === "make-a-payment" || invoiceOnly) && (
               <PaymentForm
+                key={slug}
+                invoiceOnly={invoiceOnly}
                 tripTypes={tripTypes}
                 trips={trips}
                 navigate={navigate}
-                search={location.search}
+                search={invoiceOnly ? "" : location.search}
               />
             )}
           </div>
@@ -1074,7 +1118,10 @@ export default function StaticPage() {
           </div>
         </section>
       )}
-      <PublicFooterExtras publicSettings={publicSettings} />
+      <PublicFooterExtras
+        hideNewsletter={inlineNewsletter}
+        publicSettings={publicSettings}
+      />
       <PublicFooter footerMenus={footerMenus} />
     </div>
   );

@@ -1,3 +1,5 @@
+import { publicOriginFromConfig } from "./publicOrigin.js";
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => {
     const entities = {
@@ -62,7 +64,7 @@ export function buildShopOrderEmails({
   items,
   totals,
   transactionId,
-  publicOrigin = "https://www.alpenwild.com",
+  publicOrigin = publicOriginFromConfig(),
 }) {
   const orderDetails = buildOrderDetailsTable({ items, totals, transactionId });
   const customerHtml = `<table width="800" cellpadding="6" border="0" align="center">

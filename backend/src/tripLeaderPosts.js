@@ -30,9 +30,9 @@ const sources = [
 function legacyBlogUrl(value, source) {
   const original = String(value || "").trim();
   if (!original) return "";
-  const prefix = `https://www.alpenwild.com/${source.path}/`;
-  if (original.startsWith(prefix)) {
-    return `${source.publicBase}${original.slice(prefix.length)}`;
+  const path = original.replace(/^https?:\/\/(?:www\.)?alpenwild\.com\//i, "");
+  if (path !== original && path.startsWith(source.path + "/")) {
+    return source.publicBase + path.slice(source.path.length + 1);
   }
   return original;
 }

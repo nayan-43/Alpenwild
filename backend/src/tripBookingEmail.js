@@ -1,3 +1,4 @@
+import { localizeSiteLinks, publicOriginFromConfig } from "./publicOrigin.js";
 import PDFDocument from "pdfkit";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -85,17 +86,14 @@ function currency(value) {
 export function createBookingConfirmationHtml(
   firstName,
   templateMessage,
-  publicOrigin = "https://www.alpenwild.com",
+  publicOrigin = publicOriginFromConfig(),
 ) {
-  const localizedTemplate = String(templateMessage || "").replace(
-    /https?:\/\/(?:www\.)?alpenwild\.com/gi,
-    publicOrigin,
-  );
+  const localizedTemplate = localizeSiteLinks(templateMessage, publicOrigin);
   return `Dear ${escapeHtml(firstName)},<br>${localizedTemplate}`;
 }
 
 export function createTripBookingAdminNotificationHtml({
-  publicOrigin = "https://www.alpenwild.com",
+  publicOrigin = publicOriginFromConfig(),
   tripName,
   tripStartDate,
   tripEndDate,
@@ -227,10 +225,10 @@ Email: info@alpenwild.com</p>`;
 export function createPaymentConfirmationHtml(
   firstName,
   templateMessage,
-  publicOrigin = "https://www.alpenwild.com",
+  publicOrigin = publicOriginFromConfig(),
 ) {
   return `Dear ${escapeHtml(firstName)},<br>
-${templateMessage}
+${localizeSiteLinks(templateMessage, publicOrigin)}
 <p>Regards,<br><br>
 Alpenwild<br>
 801-226-9026<br>
@@ -242,7 +240,7 @@ export function createRefundConfirmationHtml({
   bookingId,
   amount,
   transactionId,
-  publicOrigin = "https://www.alpenwild.com",
+  publicOrigin = publicOriginFromConfig(),
 }) {
   return `Dear ${escapeHtml(firstName || "Guest")},<br>
 Your refund of ${currency(amount)} against Booking #${escapeHtml(bookingId)} has been processed.<br>
@@ -256,7 +254,8 @@ Alpenwild<br>
 }
 
 export async function createTripBookingInvoicePdf({
-  publicOrigin = "https://www.alpenwild.com",
+  invoiceOnly = false,
+  publicOrigin = publicOriginFromConfig(),
   bookingId,
   bookingDate,
   tripName,
@@ -317,7 +316,7 @@ export async function createTripBookingInvoicePdf({
     const metadata = [
       ["Invoice:", String(bookingId)],
       ["Date:", formatInvoiceDate(bookingDate)],
-      ["Trip Date:", formatTripDateRange(tripStartDate, tripEndDate)],
+      ...(invoiceOnly ? [] : [["Trip Date:", formatTripDateRange(tripStartDate, tripEndDate)]]),
       ["Due Date:", formatInvoiceDate(dueDate)],
     ];
     let metadataY = topMargin + 6;
@@ -382,7 +381,7 @@ export async function createTripBookingInvoicePdf({
     }
 
     const billingFrom =
-      "Alpenwild\n1245 S. Eagle Nest Dr.\nWoodland Hills, UT 84653-5528\nPhone: 801-226-9026\nEmail: payments@alpenwild.com\nwww.alpenwild.com";
+      `Alpenwild\n1245 S. Eagle Nest Dr.\nWoodland Hills, UT 84653-5528\nPhone: 801-226-9026\nEmail: payments@alpenwild.com\n${publicOrigin}`;
     const billingTo = [
       "BILL TO",
       `${firstName} ${lastName}`.trim(),

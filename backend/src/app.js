@@ -1,3 +1,5 @@
+import { createBlogSubscriptionsRouter } from "./routes/blogSubscriptions.js";
+import { legacyDestination } from "./legacyDestination.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import express from "express";
@@ -465,6 +467,11 @@ if (storageEnabled()) {
   });
 }
 app.use("/uploads", express.static(config.uploadDir));
+app.get(/^\/(?!api(?:\/|$)|administrator(?:\/|$)|admin(?:\/|$))/, (req, res, next) => {
+  const target = legacyDestination(req.path, req.query);
+  if (!target) return next();
+  return res.redirect(req.path.endsWith("/paymetsnow.php") ? 302 : 301, target);
+});
 app.use(express.static(path.resolve(process.cwd(), "dist")));
 app.use(createPublicRouter({ config, query, buildSitemapXml }));
 app.use(createTripLeadersRouter({ config, query, tripLeaderPosts }));
@@ -868,6 +875,7 @@ app.use(
 );
 app.use(createTripListingImagesRouter({ config }));
 app.use(createFooterMenusRouter({ query, useLegacyFooterMenus }));
+app.use(createBlogSubscriptionsRouter({ config, mailer, verifyRecaptcha, getAdminReceivingEmail }));
 app.use(
   createMailingListRouter({
     query,
@@ -2181,7 +2189,7 @@ async function ensurePublicTripPaymentRequestTable() {
   await query(
     `CREATE TABLE IF NOT EXISTS alpenwild_public_trip_payment_request_tbl (
       request_id UUID PRIMARY KEY,
-      booking_id BIGINT NOT NULL,
+      booking_id BIGINT,
       request_fingerprint TEXT NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('processing', 'paid', 'declined')),
       payment_id BIGINT,
@@ -2191,6 +2199,10 @@ async function ensurePublicTripPaymentRequestTable() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`,
   );
+  await query(`ALTER TABLE alpenwild_public_trip_payment_request_tbl
+    ALTER COLUMN booking_id DROP NOT NULL,
+    ADD COLUMN IF NOT EXISTS activity_name TEXT,
+    ADD COLUMN IF NOT EXISTS invoice_email TEXT`);
 }
 
 async function ensureLegacyMailingListIdentity() {

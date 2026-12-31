@@ -5,6 +5,7 @@ import PublicFooterExtras from "@/components/public/PublicFooterExtras";
 import PublicHeader from "@/components/public/PublicHeader";
 import PublicLoader from "@/components/public/PublicLoader";
 import {
+  legacyWordpressUrl,
   localAppLink,
   localizeRichContent,
   thumbnailAssetUrl,
@@ -24,20 +25,6 @@ async function readJson(response, fallback = null) {
     return fallback;
   }
   return response.json();
-}
-
-function legacyBlogUrl(value, path) {
-  const original = String(value || "").trim();
-  if (!original || !path) return original;
-  const prefixes = {
-    Alpshiking: "https://alpshiking.swisshikingvacations.com/",
-    Switzerlandtravel: "https://switzerlandtravel.swisshikingvacations.com/",
-    myswisskitchen: "https://myswisskitchen.swisshikingvacations.com/",
-  };
-  const legacyPrefix = `https://www.alpenwild.com/${path}/`;
-  return original.startsWith(legacyPrefix)
-    ? `${prefixes[path]}${original.slice(legacyPrefix.length)}`
-    : original;
 }
 
 function TripLeaderPostSlider({ posts }) {
@@ -152,12 +139,7 @@ function TripLeaderPostSlider({ posts }) {
             >
               <div className="trip_type clearfix">
                 <a
-                  href={
-                    post.url ||
-                    legacyBlogUrl(post.guid, post.path) ||
-                    post.guid ||
-                    "#"
-                  }
+                  href={legacyWordpressUrl(post.url || post.guid) || "#"}
                 >
                   <div className="trip_img">
                     <img

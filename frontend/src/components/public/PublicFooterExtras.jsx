@@ -5,7 +5,7 @@ import { submitNewsletterForm } from "@/lib/publicForms";
 import { RECAPTCHA_SITE_KEY } from "@/lib/recaptcha";
 import $ from "@/vendor/jqueryValidationEngine";
 
-export default function PublicFooterExtras({ publicSettings = {} }) {
+export function NewsletterSection({ inline = false }) {
   const navigate = useNavigate();
   const newsletterFormRef = useRef(null);
   const [formState, setFormState] = useState({
@@ -96,6 +96,141 @@ export default function PublicFooterExtras({ publicSettings = {} }) {
   }, []);
 
   return (
+    <section id="newsletter" className="section newsletter-signup text-center">
+      <div className={inline ? "col-xs-12" : "container"}>
+        <div className="clearfix">
+          <h3>Sign Up for Our Email Newsletter</h3>
+          <p>
+            Stay up to date on the latest Alpenwild news. You&apos;re free to
+            opt out at any time. See our{" "}
+            <Link to="/staticpage/privacy-policy/">Privacy Policy</Link>.
+          </p>
+          <form
+            ref={newsletterFormRef}
+            className="form-horizontal"
+            noValidate
+            onSubmit={submitNewsletter}
+          >
+            <div className="clearfix row">
+              <div className="col-xs-12 col-sm-4">
+                <div className="clearfix">
+                  <input
+                    type="text"
+                    name="first_name"
+                    placeholder="First Name"
+                    className="form-control"
+                    data-validation-engine="validate[required]"
+                  />
+                </div>
+              </div>
+              <div className="col-xs-12 col-sm-4">
+                <div className="clearfix">
+                  <input
+                    type="text"
+                    name="last_name"
+                    placeholder="Last Name"
+                    className="form-control"
+                    data-validation-engine="validate[required]"
+                  />
+                </div>
+              </div>
+              <div className="col-xs-12 col-sm-4">
+                <div className="clearfix">
+                  <input
+                    type="text"
+                    name="email_address"
+                    placeholder="Email Address"
+                    className="form-control"
+                    data-validation-engine="validate[required,custom[email]]"
+                  />
+                </div>
+              </div>
+              <div className="col-xs-12 col-sm-12 text-left">
+                <div className="clearfix chkwrap newsletter-interests">
+                  <span className="flabel">
+                    <strong>Interests: </strong>
+                  </span>
+                  <span className="checkbox">
+                    <input
+                      type="checkbox"
+                      name="news_signup1"
+                      value="Interests – Hiking and trekking"
+                      id="news_signup1"
+                    />
+                    <label htmlFor="news_signup1">Hiking and trekking</label>
+                  </span>
+                  <span className="checkbox">
+                    <input
+                      type="checkbox"
+                      name="news_signup2"
+                      value="Interests – Cultural and gourmet"
+                      id="news_signup2"
+                    />
+                    <label htmlFor="news_signup2">Cultural and gourmet</label>
+                  </span>
+                  <span className="checkbox">
+                    <input
+                      type="checkbox"
+                      name="news_signup3"
+                      value="Interests – Ski and winter"
+                      id="news_signup3"
+                    />
+                    <label htmlFor="news_signup3">Ski and winter</label>
+                  </span>
+                </div>
+              </div>
+              <input type="hidden" name="form_id" value="" />
+              <input type="hidden" name="site_name" value="Alpenwild" />
+              <input
+                type="hidden"
+                name="site_tagline"
+                value="Alpine Adventures. Perfected"
+              />
+              <div className="col-xs-12 col-sm-12 text-left">
+                <div className="clearfix chkwrap">
+                  <div className="form_holder clearfix">
+                    <div
+                      className="g-recaptcha"
+                      data-sitekey={RECAPTCHA_SITE_KEY}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="col-xs-12 col-sm-12">
+                {formState.error && (
+                  <p className="client-form-error recaptcha-error" role="alert">
+                    {formState.error}
+                  </p>
+                )}
+                {formState.message && (
+                  <p className="client-form-success" role="status">
+                    {formState.message}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  name="button"
+                  value="Submit"
+                  className="btn btn-default"
+                  disabled={formState.busy}
+                >
+                  <i className="fa fa-paper-plane" />{" "}
+                  {formState.busy ? "Submitting..." : "Subscribe"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function PublicFooterExtras({
+  publicSettings = {},
+  hideNewsletter = false,
+}) {
+  return (
     <>
       <div className="section footer_logo_section">
         <div className="container">
@@ -151,136 +286,7 @@ export default function PublicFooterExtras({ publicSettings = {} }) {
           </div>
         </div>
       </div>
-      <section
-        id="newsletter"
-        className="section newsletter-signup text-center"
-      >
-        <div className="container">
-          <div className="clearfix">
-            <h3>Sign Up for Our Email Newsletter</h3>
-            <p>
-              Stay up to date on the latest Alpenwild news. You&apos;re free to
-              opt out at any time. See our{" "}
-              <Link to="/staticpage/privacy-policy/">Privacy Policy</Link>.
-            </p>
-            <form
-              ref={newsletterFormRef}
-              className="form-horizontal"
-              noValidate
-              onSubmit={submitNewsletter}
-            >
-              <div className="clearfix row">
-                <div className="col-xs-12 col-sm-4">
-                  <div className="clearfix">
-                    <input
-                      type="text"
-                      name="first_name"
-                      placeholder="First Name"
-                      className="form-control"
-                      data-validation-engine="validate[required]"
-                    />
-                  </div>
-                </div>
-                <div className="col-xs-12 col-sm-4">
-                  <div className="clearfix">
-                    <input
-                      type="text"
-                      name="last_name"
-                      placeholder="Last Name"
-                      className="form-control"
-                      data-validation-engine="validate[required]"
-                    />
-                  </div>
-                </div>
-                <div className="col-xs-12 col-sm-4">
-                  <div className="clearfix">
-                    <input
-                      type="text"
-                      name="email_address"
-                      placeholder="Email Address"
-                      className="form-control"
-                      data-validation-engine="validate[required,custom[email]]"
-                    />
-                  </div>
-                </div>
-                <div className="col-xs-12 col-sm-12 text-left">
-                  <div className="clearfix chkwrap newsletter-interests">
-                    <span className="flabel">
-                      <strong>Interests: </strong>
-                    </span>
-                    <span className="checkbox">
-                      <input
-                        type="checkbox"
-                        name="news_signup1"
-                        value="Interests – Hiking and trekking"
-                        id="news_signup1"
-                      />
-                      <label htmlFor="news_signup1">Hiking and trekking</label>
-                    </span>
-                    <span className="checkbox">
-                      <input
-                        type="checkbox"
-                        name="news_signup2"
-                        value="Interests – Cultural and gourmet"
-                        id="news_signup2"
-                      />
-                      <label htmlFor="news_signup2">Cultural and gourmet</label>
-                    </span>
-                    <span className="checkbox">
-                      <input
-                        type="checkbox"
-                        name="news_signup3"
-                        value="Interests – Ski and winter"
-                        id="news_signup3"
-                      />
-                      <label htmlFor="news_signup3">Ski and winter</label>
-                    </span>
-                  </div>
-                </div>
-                <input type="hidden" name="form_id" value="" />
-                <input type="hidden" name="site_name" value="Alpenwild" />
-                <input
-                  type="hidden"
-                  name="site_tagline"
-                  value="Alpine Adventures. Perfected"
-                />
-                <div className="col-xs-12 col-sm-12 text-left">
-                  <div className="clearfix chkwrap">
-                    <div className="form_holder clearfix">
-                      <div
-                        className="g-recaptcha"
-                        data-sitekey={RECAPTCHA_SITE_KEY}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="col-xs-12 col-sm-12">
-                  {formState.error && (
-                    <p className="client-form-error recaptcha-error" role="alert">
-                      {formState.error}
-                    </p>
-                  )}
-                  {formState.message && (
-                    <p className="client-form-success" role="status">
-                      {formState.message}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    name="button"
-                    value="Submit"
-                    className="btn btn-default"
-                    disabled={formState.busy}
-                  >
-                    <i className="fa fa-paper-plane" />{" "}
-                    {formState.busy ? "Submitting..." : "Subscribe"}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
+      {!hideNewsletter && <NewsletterSection />}
     </>
   );
 }

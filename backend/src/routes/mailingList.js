@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { publicOriginForRequest } from "../publicOrigin.js";
+import { localizeSiteLinks, publicOriginForRequest } from "../publicOrigin.js";
 
 const wordpressLogo = /(?:https?:\/\/[^/"'\s]+)?\/alpenwild-wp-content\/themes\/alpenwild_custom\/images\/logo\.gif/gi;
 
@@ -198,7 +198,10 @@ export function createMailingListRouter({
                 tokens,
               ),
               html: replaceTemplateTokens(
-                template.email_template_message?.replace(wordpressLogo, "#newsletter_logo#"),
+                localizeSiteLinks(
+                  template.email_template_message?.replace(wordpressLogo, "#newsletter_logo#"),
+                  publicOriginForRequest(config, req),
+                ),
                 tokens,
               ),
             });

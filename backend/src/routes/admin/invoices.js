@@ -106,9 +106,7 @@ export function createInvoicesRouter({
         (sum, item) => sum + item.price * item.quantity,
         0,
       );
-      const publicOrigin = config
-        ? publicOriginForRequest(config, req)
-        : "https://www.alpenwild.com";
+      const publicOrigin = publicOriginForRequest(config, req);
       const productNames = data.items.map((item) => item.name).join(", ");
       const invoicePdf = await createTripBookingInvoicePdf({
         publicOrigin,

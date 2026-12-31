@@ -364,7 +364,7 @@ const emptyInvoice = {
   due_date: "",
   email_subject: "Alpenwild Deposit Confirmation",
   email_message:
-    "<p>Just to confirm, we have sent you an invoice for #product_name#.</p><p>You can pay your balance through our secure online payment portal.<br><a href='https://www.alpenwild.com/staticpage/make-a-payment/' target='_blank'>https://www.alpenwild.com/staticpage/make-a-payment/</a></p>",
+    `<p>Just to confirm, we have sent you an invoice for #product_name#.</p><p>You can pay your balance through our secure online payment portal.<br><a href='${window.location.origin}/staticpage/make-a-payment/' target='_blank'>${window.location.origin}/staticpage/make-a-payment/</a></p>`,
 };
 const emptyAttributeType = { name: "", status: "Active" };
 const emptyAttributeValue = {

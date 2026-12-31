@@ -1,3 +1,4 @@
+import { legacyDestination } from "../legacyDestination.js";
 import { Router } from "express";
 
 export function createPublicStaticPagesRouter({
@@ -27,7 +28,8 @@ export function createPublicStaticPagesRouter({
          LIMIT 1`,
         [requestedPath],
       );
-      res.json(result.rows[0] || null);
+      const target = legacyDestination(requestedPath, req.query);
+      res.json(result.rows[0] || (target ? { new_redirection_url: target } : null));
     } catch (error) {
       next(error);
     }
