@@ -412,6 +412,11 @@ if (
 }
 const { categorySelect, serializeCategory, categoryBoxImagesFor } =
   createCategoryDataHelpers({ query, config });
+const liveBeepSources =
+  typeof config.clientOrigin === "string" &&
+  new URL(config.clientOrigin).origin === "https://alpenwild.onrender.com"
+    ? ["https://www.livebeep.com"]
+    : [];
 app.use(
   helmet({
     crossOriginResourcePolicy: false,
@@ -420,6 +425,7 @@ app.use(
       directives: {
         "img-src": [
           "'self'",
+          ...liveBeepSources,
           "data:",
           "https://res.cloudinary.com",
           "https://alpshiking.swisshikingvacations.com",
@@ -428,17 +434,19 @@ app.use(
         ],
         "script-src": [
           "'self'",
+          ...liveBeepSources,
           "https://www.google.com/recaptcha/",
           "https://www.gstatic.com/recaptcha/",
         ],
         "frame-src": [
           "'self'",
+          ...liveBeepSources,
           "https://www.google.com/recaptcha/",
           "https://recaptcha.google.com/recaptcha/",
           "https://www.youtube.com",
           "https://www.youtube-nocookie.com",
         ],
-        "connect-src": ["'self'", "https://www.google.com/recaptcha/"],
+        "connect-src": ["'self'", "https://www.google.com/recaptcha/", ...liveBeepSources],
       },
     },
   }),

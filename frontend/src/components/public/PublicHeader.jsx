@@ -38,20 +38,23 @@ function resetCaptcha(form) {
 }
 
 function loadLiveBeepChat() {
+  if (window.location.hostname !== "alpenwild.onrender.com") return;
   if (document.getElementById("livebeep-script")) return;
 
-  let url = `//www.livebeep.com/${document.domain}/eye.js`;
+  // Original live widget URL, retained for the production switch.
+  // let url = `//www.livebeep.com/${document.domain}/eye.js`;
+  const url = new URL("https://www.livebeep.com/eye.js?duk=0JwYgngXx8Q");
   const eventHash = window.location.href.split(/#ev!/)[1];
   if (eventHash) {
-    url += `?_e=${encodeURIComponent(eventHash)}`;
+    url.searchParams.set("_e", eventHash);
   } else {
     const visitorCookie = document.cookie.match(/.*\_evV=(\w+)\b.*/);
-    if (visitorCookie) url += `?_v=${encodeURIComponent(visitorCookie[1])}`;
+    if (visitorCookie) url.searchParams.set("_v", visitorCookie[1]);
   }
 
   const script = document.createElement("script");
   script.type = "text/javascript";
-  script.src = url;
+  script.src = url.href;
   script.id = "livebeep-script";
   const firstScript = document.getElementsByTagName("script")[0];
   firstScript?.parentNode?.insertBefore(script, firstScript);
